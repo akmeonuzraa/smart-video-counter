@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+build/
+
+# Tooling / OS / editors
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Models and weights (downloaded on demand)
+models/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.bin
+
+# Large / generated data artifacts
+data/raw/*
+!data/raw/.gitkeep
+data/frames/*
+!data/frames/.gitkeep
+data/outputs/*
+!data/outputs/.gitkeep
+data/prelabels/
+
+# Local logs
+*.log

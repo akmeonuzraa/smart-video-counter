@@ -1,0 +1,89 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "smart-video-counter"
+version = "0.1.0"
+description = "Count objects crossing a line in video once with YOLOv8 + ByteTrack, VLM-assisted annotation review, and honest evaluation."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = "AGPL-3.0-only"
+authors = [{ name = "Kenza Amoura" }]
+keywords = [
+  "computer-vision",
+  "object-counting",
+  "yolov8",
+  "bytetrack",
+  "streamlit",
+  "vlm",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = [
+  "pydantic>=2.7",
+  "PyYAML>=6.0",
+  "typer>=0.12",
+]
+
+[project.optional-dependencies]
+count = [
+  "ultralytics>=8.3",
+  "opencv-python>=4.10",
+  "numpy>=1.26",
+  "imageio-ffmpeg>=0.5",
+]
+annotate = [
+  "torch>=2.2",
+  "transformers>=4.49",
+  "accelerate>=1.0",
+  "qwen-vl-utils>=0.0.8",
+  "pillow>=10",
+]
+quant = ["bitsandbytes>=0.45; platform_system != 'Darwin'"]
+validate = [
+  "streamlit>=1.40",
+  "pillow>=10",
+]
+eval = [
+  "scipy>=1.13",
+  "pandas>=2.2",
+  "matplotlib>=3.9",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0",
+  "pytest-cov>=5.0",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+svc = "svc.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/svc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+  "integration: tests that touch video I/O, real weights, or a GPU",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["data", "reports"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "RUF"]
+ignore = ["B008", "E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["svc"]

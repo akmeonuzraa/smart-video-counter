@@ -1,0 +1,18 @@
+# Copy this file to data/manifests/videos.yaml and edit it for your clips.
+# Paths are resolved relative to the directory you run `svc` from (normally the repo root).
+# All coordinates are normalized to [0, 1], origin at the top-left corner.
+videos:
+  - id: street_01
+    path: data/raw/street_01.mp4
+    source_url: ""
+    license: "CC0-1.0"        # record the exact license of the clip
+    # sha256: "<64 hex characters>"  # optional; svc verifies the clip when present
+    classes: [person, car]
+    primary_line: main
+    lines:
+      - id: main
+        a: [0.48, 0.05]       # start of the line
+        b: [0.52, 0.95]       # end of the line
+        # The left side of the A->B vector is "positive".
+        # in_side: positive means crossing and landing on that side is counted as "in".
+        in_side: positive
