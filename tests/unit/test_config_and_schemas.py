@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_default_config_file_loads_with_expected_values() -> None:
     config = load_config(ROOT / "configs" / "default.yaml")
 
-    assert config.detector.model == "yolov8n.pt"
+    assert config.detector.model == "yolo11m.pt"
     assert config.detector.classes == ["person", "car"]
     assert config.counting.mode is CountingMode.UNIQUE
     assert config.counting.anchor is AnchorMode.BOTTOM_CENTER

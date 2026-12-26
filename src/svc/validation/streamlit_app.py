@@ -12,6 +12,7 @@ and the prediction-free ``gt_preview`` video are produced by CLI commands
 from __future__ import annotations
 
 import base64
+import json
 import os
 import time
 from dataclasses import dataclass
@@ -30,6 +31,7 @@ from svc.config import (
     load_config,
     load_manifest,
 )
+from svc.detection.frame import detect_frame
 from svc.schemas import (
     AnnotationObject,
     PrelabelFrame,
@@ -38,6 +40,7 @@ from svc.schemas import (
     VideoManifestEntry,
 )
 from svc.validation import service, store
+from svc.video import probe_video
 
 _COMPONENT_DIR = Path(__file__).resolve().parent / "box_editor"
 _box_editor = components.declare_component("svc_box_editor", path=str(_COMPONENT_DIR))
@@ -312,8 +315,10 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
         if next_unreviewed is not None:
             _go_to(current_key, next_unreviewed)
         st.rerun()
-    if nav[4].button("Reload", use_container_width=True, help="Re-read JSON artifacts from disk."):
-        st.rerun()
+    if nav[4].button(
+        "Reload", use_container_width=True, help="Detect all people and cars again on this frame."
+    ):
+        st.session_state["svc_detect"] = by_frame[current].sample_id
 
     prelabel = by_frame[current]
     review = reviewed.get(current)
@@ -323,6 +328,17 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
         candidate = Path(prelabel.image)
         image_path = candidate if candidate.is_file() else None
     data_uri = image_data_uri(image_path) if image_path is not None else None
+
+    detected_key = f"svc_detected::{prelabel.sample_id}"
+    if st.session_state.pop("svc_detect", None) == prelabel.sample_id and image_path is not None:
+        try:
+            with st.spinner("Detecting people and cars..."):
+                st.session_state[detected_key] = detect_frame(image_path, entry.classes, config)
+        except (ImportError, OSError, RuntimeError, ValueError) as exc:
+            st.error(f"Detection failed: {exc}")
+        else:
+            counter_key = f"svc_reset_counter::{prelabel.sample_id}"
+            st.session_state[counter_key] = int(st.session_state.get(counter_key, 0)) + 1
 
     left, right = st.columns([3, 1.15], gap="large")
     with right:
@@ -374,6 +390,13 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
             review,
             reset_to_prelabel=bool(st.session_state.get(f"svc_reset_flag::{prelabel.sample_id}")),
         )
+        detected = st.session_state.get(detected_key)
+        if detected is not None:
+            box_for_seed = detected
+            summary = " · ".join(
+                f"{sum(obj.label == label for obj in detected)} {label}" for label in entry.classes
+            )
+            st.success(f"Predicted on this frame: {summary}")
         reset_counter_key = f"svc_reset_counter::{prelabel.sample_id}"
         reset_counter = int(st.session_state.get(reset_counter_key, 0))
         sample_key = f"{prelabel.sample_id}::{reset_counter}"
@@ -474,6 +497,7 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
 
         def _reset_editor() -> None:
             st.session_state[reset_counter_key] = reset_counter + 1
+            st.session_state.pop(detected_key, None)
             st.session_state[f"svc_reset_flag::{prelabel.sample_id}"] = True
 
         st.button(
@@ -660,6 +684,46 @@ def _render_count_tab(config: AppConfig, manifest: Any) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Tab 3 — detected video
+# ---------------------------------------------------------------------------
+
+
+def _render_video_tab(config: AppConfig, manifest: Any) -> None:
+    data_dir = Path(config.project.data_dir)
+    video_id = st.selectbox("Clip", [entry.id for entry in manifest.videos], key="svc_video_clip")
+    entry: VideoManifestEntry = manifest.get(video_id)
+    output_dir = data_dir / "outputs" / video_id
+    overlay = output_dir / "overlay.mp4"
+    raw = Path(entry.path)
+
+    if st.button("Detect and count this video", type="primary", disabled=not raw.is_file()):
+        from svc.counting.pipeline import count_video
+
+        try:
+            probe_video(raw)
+            with st.spinner("Analysing every frame (several minutes on CPU)..."):
+                count_video(
+                    raw,
+                    lines=entry.lines,
+                    classes=entry.classes,
+                    config=config,
+                    video_id=video_id,
+                    save_overlay=True,
+                )
+        except (ImportError, OSError, RuntimeError, ValueError) as exc:
+            st.error(str(exc))
+    if not raw.is_file():
+        st.error(f"Raw clip not found: `{raw}`")
+
+    totals_path = output_dir / "detected.json"
+    if overlay.is_file() and totals_path.is_file():
+        totals = json.loads(totals_path.read_text(encoding="utf-8"))
+        for column, (label, total) in zip(st.columns(len(totals)), totals.items(), strict=True):
+            column.metric(f"Predicted {label} (whole video)", total)
+        st.video(str(overlay))
+
+
+# ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
 
@@ -680,13 +744,19 @@ def main() -> None:
     if context is None:
         st.stop()
     config, manifest = context
-    labels_tab, count_tab = st.tabs(
-        ["🖼 Frame labels (annotation quality)", "🔢 Count ground truth (counting error)"]
+    labels_tab, count_tab, video_tab = st.tabs(
+        [
+            "🖼 Frame labels (annotation quality)",
+            "🔢 Count ground truth (counting error)",
+            "🎬 Detected video",
+        ]
     )
     with labels_tab:
         _render_frame_tab(config, manifest)
     with count_tab:
         _render_count_tab(config, manifest)
+    with video_tab:
+        _render_video_tab(config, manifest)
 
 
 if __name__ == "__main__":

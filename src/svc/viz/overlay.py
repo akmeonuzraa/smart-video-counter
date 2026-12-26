@@ -104,6 +104,7 @@ class OverlayRenderer:
         frame_index: int,
         tracked: Sequence[TrackedObject],
         counts: CountsByLine,
+        totals: Mapping[str, int] | None = None,
     ) -> Any:
         """Return a copy of ``frame`` with overlay graphics."""
         canvas = frame.copy()
@@ -113,7 +114,11 @@ class OverlayRenderer:
         for line in self._lines:
             self._draw_line(canvas, line)
         self._draw_flashes(canvas, frame_index)
-        self._draw_hud(canvas, counts)
+        extra = [
+            f"predicted {label}: {sum(obj.label == label for obj in tracked)} now, {total} total"
+            for label, total in (totals or {}).items()
+        ]
+        self._draw_hud(canvas, counts, extra)
         return canvas
 
     # ------------------------------------------------------------------ drawing helpers
@@ -231,12 +236,12 @@ class OverlayRenderer:
             )
         self._flashes = still_active
 
-    def _draw_hud(self, canvas: Any, counts: CountsByLine) -> None:
+    def _draw_hud(self, canvas: Any, counts: CountsByLine, extra: Sequence[str] = ()) -> None:
         cv2 = self._cv2
         # An empty counts mapping means "line only, prediction-free" (e.g. GT preview).
-        if not any(counts.values()):
+        if not any(counts.values()) and not extra:
             return
-        rows: list[str] = []
+        rows: list[str] = list(extra)
         for line in self._lines:
             per_class = counts.get(line.line_id, {})
             for label, count in per_class.items():

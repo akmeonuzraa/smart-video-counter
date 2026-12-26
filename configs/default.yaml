@@ -12,9 +12,9 @@ video:
   sample_every_s: 2.0
 
 detector:
-  model: yolov8n.pt          # weights are cached under project.models_dir
-  imgsz: 640
-  conf: 0.25
+  model: yolo11m.pt          # weights are cached under project.models_dir
+  imgsz: 1280
+  conf: 0.3
   iou: 0.7
   classes: [person, car]
   device: auto               # auto | cpu | cuda | 0 | ...

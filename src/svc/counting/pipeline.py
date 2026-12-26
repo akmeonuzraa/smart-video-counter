@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import csv
 import io
+import json
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -173,6 +174,8 @@ def count_video(
     timings: list[dict[str, Any]] = []
     overlay_path = output_dir / "overlay.mp4" if want_overlay else None
     frame_index = 0
+    seen: dict[tuple[str, int], int] = {}
+    min_seen = max(1, round(meta.fps / 2))  # ignore tracks visible for under 0.5 s
 
     with VideoReader(video_path) as reader, contextlib.ExitStack() as stack:
         writer: H264Writer | None = None
@@ -210,6 +213,15 @@ def count_video(
             new_events = counter.update(frame_index, tracked)
             count_ms = (time.perf_counter() - started) * 1000.0
 
+            for obj in tracked:
+                if obj.track_id is not None:
+                    key = (obj.label, obj.track_id)
+                    seen[key] = seen.get(key, 0) + 1
+            totals = {
+                label: sum(k[0] == label and n >= min_seen for k, n in seen.items())
+                for label in target_classes
+            }
+
             overlay_ms = 0.0
             if writer is not None:
                 started = time.perf_counter()
@@ -220,6 +232,7 @@ def count_video(
                     frame_index=frame_index,
                     tracked=tracked,
                     counts=counter.snapshot_counts(),
+                    totals=totals,
                 )
                 writer.write(canvas)
                 overlay_ms = (time.perf_counter() - started) * 1000.0
@@ -271,6 +284,7 @@ def count_video(
     timings_path = output_dir / "timings.csv"
     events_text = "".join(event.model_dump_json() + "\n" for event in events)
     _atomic_write_text(events_path, events_text)
+    _atomic_write_text(output_dir / "detected.json", json.dumps(totals) + "\n")
     _atomic_write_text(counts_path, result.model_dump_json(indent=2, by_alias=True) + "\n")
     _atomic_write_text(timings_path, _format_timings_csv(timings))
 
