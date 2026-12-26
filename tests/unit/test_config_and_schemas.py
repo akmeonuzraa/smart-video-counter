@@ -39,6 +39,28 @@ def test_default_config_file_loads_with_expected_values() -> None:
     assert config.tracker.config == "configs/bytetrack.yaml"
     assert config.benchmark.warmup_frames >= 0
     assert config.annotate.vlm_model.startswith("Qwen/")
+    assert config.annotate.sample_every_s == 2.0
+    assert config.annotate.coordinate_mode == "normalized_1000"
+    assert config.annotate.device == "auto"
+    assert config.annotate.quantization == "auto"
+    assert config.annotate.max_pixels == 501760
+    assert config.annotate.min_pixels == 200704
+    assert config.annotate.min_pixels <= config.annotate.max_pixels
+
+
+def test_annotate_config_rejects_inverted_pixel_bounds_and_bad_values() -> None:
+    from svc.config import AnnotateConfig
+
+    valid = AnnotateConfig(min_pixels=100, max_pixels=200)
+    assert valid.min_pixels == 100
+    with pytest.raises(ValidationError, match="min_pixels"):
+        AnnotateConfig(min_pixels=300, max_pixels=200)
+    with pytest.raises(ValidationError):
+        AnnotateConfig(coordinate_mode="percentage")  # type: ignore[arg-type]
+    with pytest.raises(ValidationError):
+        AnnotateConfig(quantization="8bit")  # type: ignore[arg-type]
+    with pytest.raises(ValidationError):
+        AnnotateConfig(sample_every_s=0)
 
 
 def test_config_rejects_unknown_keys_and_invalid_values(tmp_path: Path) -> None:
@@ -184,6 +206,22 @@ def test_annotation_round_trip_contracts() -> None:
 
     with pytest.raises(ValidationError):
         PrelabelFrame.model_validate({**prelabel.model_dump(), "frame_size": (0, 720)})
+
+    # New provenance fields are optional and round-trip through JSON.
+    rich_source = PrelabelSource(
+        model="Qwen/Qwen2.5-VL-3B-Instruct",
+        revision="deadbeef",
+        device="cuda:0",
+        coordinate_mode="normalized_1000",
+        retries=1,
+    )
+    assert rich_source.retries == 1 and rich_source.coordinate_mode == "normalized_1000"
+    with pytest.raises(ValidationError):
+        PrelabelSource(model="m", retries=-1)
+    round_tripped = PrelabelFrame.model_validate(
+        {**prelabel.model_dump(), "source": rich_source.model_dump()}
+    )
+    assert round_tripped.source == rich_source
 
     reviewed = ReviewedFrame(
         sample_id="clip__f000010",

@@ -233,13 +233,14 @@ class OverlayRenderer:
 
     def _draw_hud(self, canvas: Any, counts: CountsByLine) -> None:
         cv2 = self._cv2
+        # An empty counts mapping means "line only, prediction-free" (e.g. GT preview).
+        if not any(counts.values()):
+            return
         rows: list[str] = []
         for line in self._lines:
             per_class = counts.get(line.line_id, {})
             for label, count in per_class.items():
                 rows.append(self._format_count_row(line.line_id, label, count))
-            if not per_class:
-                rows.append(f"{line.line_id}: no counts yet")
         if not rows:
             return
 

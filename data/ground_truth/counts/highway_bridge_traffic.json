@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "video_id": "highway_bridge_traffic",
+  "mode": "unique",
+  "counts": {
+    "main": {
+      "car": {
+        "in": 6,
+        "out": 4,
+        "total": 10
+      }
+    }
+  },
+  "verified_by": "svc-ai-assisted",
+  "verified_at": "2026-12-25T20:13:41.968636Z",
+  "notes": "AI-assisted count (svc-ai-assisted) verified against 1 s line-overlay contact sheets. Traffic approaching the camera (top->bottom across the y=0.55 line) is IN: 6 cars; traffic moving away (bottom->top) is OUT: 4 cars. Cars already past the line at t=0 are not counted. Not a human-verified Kenza count."
+}

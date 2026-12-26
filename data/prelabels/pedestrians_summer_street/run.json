@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "video_id": "pedestrians_summer_street",
+  "model": "Qwen/Qwen2.5-VL-3B-Instruct",
+  "revision": null,
+  "prompt_version": "v1",
+  "seed": 42,
+  "quantization": "none",
+  "device": "cpu",
+  "coordinate_mode": "normalized_1000",
+  "max_pixels": 501760,
+  "sample_every_s": 2.0,
+  "frames_total": 1,
+  "frames_written": 1,
+  "frames_skipped": 0,
+  "parse_failures": 0,
+  "timings_s": {
+    "processed": 1,
+    "mean": 118.6231,
+    "median": 118.6231,
+    "p95": 118.6231,
+    "min": 118.6231,
+    "max": 118.6231,
+    "wall": 162.7924
+  },
+  "peak_vram_mb": null,
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "cpu_count": 16,
+    "packages": {
+      "torch": "2.16.0",
+      "ultralytics": "8.4.258",
+      "opencv-python": "5.1.0.95",
+      "opencv-python-headless": null,
+      "numpy": "2.5.5",
+      "transformers": "5.27.1",
+      "streamlit": "1.69.0"
+    },
+    "gpu": null,
+    "cuda": null
+  },
+  "created_at": "2026-12-25T20:52:06.630876+00:00",
+  "bounded_run": true,
+  "bounded_run_note": "Bounded CPU pre-label sample: frame 0 (limit=1) per clip only; all other sampled frames were not pre-labelled because a single 3B forward pass on CPU fp32 takes minutes."
+}

@@ -1,0 +1,68 @@
+# Smart Video Counter — benchmark manifest.
+#
+# Clips are the first 20 seconds (1280x720, 30 fps, no audio) of Pexels videos,
+# mirrored in the `sample-videos` release of
+# https://github.com/aparsoft/yolo-streamlit-detection-tracking (Pexels licence:
+# free to use, modify, and redistribute; attribution recorded below).
+# Raw MP4 files are gitignored; place them under data/raw/ before running.
+#
+# Coordinates are normalized to [0, 1], origin top-left.
+# Sign convention: signed distance is (dx*py - dy*px)/length, so the positive side is
+# the left normal of A->B in image coordinates (y grows downward). For a vertical
+# A(top)->B(bottom) line the positive side is screen-left; for a horizontal
+# A(left)->B(right) line the positive side is screen-bottom. in_side says which
+# side a track must enter for its crossing to count as IN.
+
+videos:
+  - id: pedestrians_summer_street
+    path: data/raw/pedestrians_summer_street.mp4
+    source_url: "https://www.pexels.com/video/pedestrians-cross-busy-city-street-on-summer-day-38045690/"
+    license: "Pexels (mirror: aparsoft/yolo-streamlit-detection-tracking@sample-videos)"
+    sha256: "ad1314c60f586a686cfa0a8505ec8f29f716a178317fd53e294ac034455548cd"
+    fps: 30.0
+    width: 1280
+    height: 720
+    classes: [person, car]
+    primary_line: main
+    lines:
+      - id: main
+        # Vertical line through the crossing; left->right pedestrians (entering the
+        # negative/screen-right side) are IN.
+        a: [0.50, 0.40]
+        b: [0.50, 0.96]
+        in_side: negative
+
+  - id: highway_bridge_traffic
+    path: data/raw/highway_bridge_traffic.mp4
+    source_url: "https://www.pexels.com/video/dynamic-city-traffic-on-elevated-highway-bridge-37494789/"
+    license: "Pexels (mirror: aparsoft/yolo-streamlit-detection-tracking@sample-videos)"
+    sha256: "b283a12c126ff133f773e8a1b7136f32b9cbb133d86c8cbb5162464bc52d750e"
+    fps: 30.0
+    width: 1280
+    height: 720
+    classes: [car]
+    primary_line: main
+    lines:
+      - id: main
+        # Horizontal line across both carriageways; approaching traffic (top->bottom) is IN.
+        a: [0.02, 0.55]
+        b: [0.98, 0.55]
+        in_side: positive
+
+  - id: crosswalk_red_car
+    path: data/raw/crosswalk_red_car.mp4
+    source_url: "https://www.pexels.com/video/people-waiting-to-cross-the-street-on-the-pedestrian-lane-2836277/"
+    license: "Pexels (mirror: aparsoft/yolo-streamlit-detection-tracking@sample-videos)"
+    sha256: "fb7aff2d08d8c8aa0000ce672185745a54cbfae6eb0b17e58426449a2fb3de02"
+    fps: 30.0
+    width: 1280
+    height: 720
+    classes: [person, car]
+    primary_line: main
+    lines:
+      - id: main
+        # Vertical line over the road left of the waiting crowd; cars driving right->left
+        # (entering the positive/screen-left side) are IN.
+        a: [0.25, 0.62]
+        b: [0.25, 0.97]
+        in_side: positive

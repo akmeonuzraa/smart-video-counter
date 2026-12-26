@@ -36,7 +36,7 @@ data/frames/*
 !data/frames/.gitkeep
 data/outputs/*
 !data/outputs/.gitkeep
-data/prelabels/
+data/frames_peek/
 
 # Local logs
 *.log

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "video_id": "pedestrians_summer_street",
+  "mode": "unique",
+  "counts": {
+    "main": {
+      "person": {
+        "in": 7,
+        "out": 0,
+        "total": 7
+      },
+      "car": {
+        "in": 0,
+        "out": 0,
+        "total": 0
+      }
+    }
+  },
+  "verified_by": "svc-ai-assisted",
+  "verified_at": "2026-12-25T20:13:41.968636Z",
+  "notes": "AI-assisted count (svc-ai-assisted) from 0.5 s line-zone contact sheets of the raw clip. Left-to-right pedestrians are IN; the line runs x=0.50 (640 px), y=0.40..0.96. The red car at the start and the right-hand pedestrians moving left do not cross the segment before the clip ends. Dense crowd/occlusion makes the count uncertain by about +/-1; 7 distinct pedestrians were judged to cross the line (front walkers from ~8 s onward). This is not a human-verified Kenza count."
+}

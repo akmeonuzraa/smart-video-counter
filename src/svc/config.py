@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from svc.schemas import AnchorMode, CountingMode, VideoManifest
 
@@ -65,10 +65,22 @@ class BenchmarkConfig(_Section):
 class AnnotateConfig(_Section):
     vlm_model: str = "Qwen/Qwen2.5-VL-3B-Instruct"
     prompt_version: str = "v1"
-    max_new_tokens: int = Field(default=512, gt=0)
+    max_new_tokens: int = Field(default=1024, gt=0)
     seed: int = 42
-    sample_every_s: float = Field(default=1.0, gt=0.0)
-    coordinate_mode: Literal["auto", "pixel", "normalized_1000", "normalized_float"] = "auto"
+    sample_every_s: float = Field(default=2.0, gt=0.0)
+    coordinate_mode: Literal["auto", "pixel", "normalized_1000", "normalized_float"] = (
+        "normalized_1000"
+    )
+    device: str = "auto"
+    quantization: Literal["auto", "none", "4bit"] = "auto"
+    max_pixels: int = Field(default=640 * 28 * 28, gt=0)
+    min_pixels: int = Field(default=256 * 28 * 28, gt=0)
+
+    @model_validator(mode="after")
+    def _min_pixels_not_above_max(self) -> Self:
+        if self.min_pixels > self.max_pixels:
+            raise ValueError("annotate.min_pixels must be <= annotate.max_pixels")
+        return self
 
 
 class AppConfig(_Section):

@@ -8,8 +8,8 @@ project:
   models_dir: models
 
 video:
-  # Annotation sampling cadence (used from the annotation phase onward).
-  sample_every_s: 1.0
+  # Legacy sampling cadence key; annotation sampling uses annotate.sample_every_s.
+  sample_every_s: 2.0
 
 detector:
   model: yolov8n.pt          # weights are cached under project.models_dir
@@ -42,7 +42,11 @@ benchmark:
 annotate:
   vlm_model: Qwen/Qwen2.5-VL-3B-Instruct
   prompt_version: v1
-  max_new_tokens: 512
+  max_new_tokens: 1024       # room for dozens of boxes in crowded frames
   seed: 42
-  sample_every_s: 1.0
-  coordinate_mode: auto      # auto | pixel | normalized_1000 | normalized_float
+  sample_every_s: 2.0        # 20 s clip -> 10 sampled frames
+  coordinate_mode: normalized_1000  # Qwen grounding convention; auto | pixel | normalized_float also accepted
+  device: auto               # auto | cpu | cuda | 0
+  quantization: auto         # auto -> 4-bit on CUDA when bitsandbytes is available, else none
+  max_pixels: 501760         # 640*28*28: cap vision tokens so the 3B model fits 4 GB VRAM in 4-bit
+  min_pixels: 200704         # 256*28*28

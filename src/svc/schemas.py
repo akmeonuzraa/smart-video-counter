@@ -125,6 +125,9 @@ class VideoManifestEntry(BaseModel):
     source_url: str | None = None
     license: str | None = None
     sha256: str | None = Field(default=None, pattern=_SHA256_PATTERN)
+    fps: float | None = Field(default=None, gt=0.0)
+    width: int | None = Field(default=None, gt=0)
+    height: int | None = Field(default=None, gt=0)
     classes: list[str] = Field(min_length=1)
     lines: list[LineConfig] = Field(min_length=1)
     primary_line: str | None = None
@@ -314,6 +317,41 @@ class PrelabelSource(BaseModel):
     seed: int | None = None
     quantization: str | None = None
     latency_s: float | None = Field(default=None, ge=0.0)
+    device: str | None = None
+    coordinate_mode: str | None = None
+    retries: int = Field(default=0, ge=0)
+
+
+class SampledFrame(BaseModel):
+    """One deterministic annotation sample (entry in ``samples.json``)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sample_id: str = Field(min_length=1)
+    video_id: str = Field(min_length=1)
+    frame_index: int = Field(ge=0)
+    timestamp_s: float = Field(ge=0.0)
+    image: str = Field(min_length=1)
+    frame_size: tuple[int, int]
+
+    @field_validator("frame_size")
+    @classmethod
+    def _positive_frame_size(cls, value: tuple[int, int]) -> tuple[int, int]:
+        width, height = value
+        if width <= 0 or height <= 0:
+            raise ValueError("frame_size must contain positive width and height")
+        return value
+
+
+class SampleIndex(BaseModel):
+    """Deterministic list of frames sampled from one video for annotation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: int = SCHEMA_VERSION
+    video_id: str = Field(min_length=1)
+    sample_every_s: float = Field(gt=0.0)
+    frames: list[SampledFrame]
 
 
 class PrelabelFrame(BaseModel):

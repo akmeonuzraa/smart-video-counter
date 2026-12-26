@@ -1,105 +1,248 @@
 # Smart Video Counter
 
-**Count once. Annotate with a VLM. Validate by hand. Measure honestly.**
+**Count once. Annotate with a VLM. Validate honestly. Measure.**
+
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-green)
 
 Smart Video Counter is an offline computer-vision project that counts objects crossing a line in a
-video without counting the same tracked object again and again. A small open vision-language model
-(Qwen-VL) pre-labels frames for human validation in Streamlit, and the project reports counting
-error, annotation quality, and speed per frame.
+video without counting the same tracked object twice. A small open vision-language model
+(Qwen2.5-VL-3B-Instruct) pre-labels sampled frames for review in Streamlit, and the project reports
+counting error, annotation quality, and speed per frame.
 
-> **Status:** work in progress. The counting engine (Phases 0–2 of the
-> [project blueprint](docs/PROJECT_PLAN.md)) is implemented. VLM pre-labeling, the Streamlit review
-> app, evaluation reports, and the demo video are next.
-
----
-
-## What is implemented today
-
-- Shared Pydantic data contracts and YAML config/manifest loaders.
-- Pure, ML-free line-crossing state machine (`LineCounter`) with:
-  - hysteresis band + multi-frame confirmation against jitter,
-  - segment-bounds check and interpolated crossing points,
-  - `unique` mode (at most one count per `track_id` + line) and `events` mode,
-  - bottom-center or center anchors, per-class overrides, track-age filtering, multiple lines.
-- Unit tests covering jitter, partial approaches, fast crossings, reverse crossings, outside-segment
-  crossings, repeated crossings, occlusion gaps, and ignored detections.
-- YOLOv8 + ByteTrack adapter, video I/O with H.264 overlay encoding, annotated overlay renderer, and
-  a `svc count` CLI.
-- Per-frame timing breakdown (`timings.csv`) with warm-up exclusion, p50/p95/FPS, and hardware
-  provenance embedded in `counts.json`.
-
-Not yet implemented: VLM pre-labeling (`svc prelabel`), Streamlit review app, evaluation metrics and
-report, dataset clips and ground truth, demo video.
+> **Honesty note:** count ground truth and reviewed box ground truth in this repository were
+> produced by an **AI-assisted reviewer (`svc-ai-assisted`)**, not verified by a named human (Kenza).
+> The VLM pre-labeling run was **bounded to one sampled frame per clip (3 of 30)** on **CPU-only fp32**
+> because this environment had no reachable CUDA PyTorch wheel. All numbers below are reproducible
+> from the committed artifacts; details in [`reports/report.md`](reports/report.md).
 
 ---
 
-## Quickstart (counting only)
+## Demo
 
-Requirements: Python 3.11–3.13 and [uv](https://docs.astral.sh/uv/).
+[![Demo poster](docs/assets/demo_poster.jpg)](demo/demo.mp4)
 
-```bash
-uv sync --extra count
+[Watch the 67-second demo (MP4, 3.2 MB)](demo/demo.mp4) · [Storyboard](demo/storyboard.md)
 
-# Either run from a manifest...
-cp data/manifests/videos.example.yaml data/manifests/videos.yaml
-# ...edit the path and line for your clip, then:
-uv run svc count street_01
+---
 
-# ...or point directly at a clip and give the line endpoints (normalized coordinates):
-uv run svc count path/to/clip.mp4 --classes person,car --line "0.50,0.00,0.50,1.00"
-```
+## What it does
 
-Each run writes to `data/outputs/<video_id>/`:
+- **Count:** YOLOv8n + ByteTrack + an ML-free line-crossing state machine with hysteresis,
+  segment-bounds checks, interpolated crossing points, and `unique` mode (at most one event per
+  `track_id` + line).
+- **Annotate:** deterministic frame sampling + Qwen2.5-VL strict-JSON box proposals with a tolerant
+  parser, coordinate normalization, provenance, latency logging, and one bounded repair retry.
+- **Validate:** Streamlit app with a canvas box editor (accept / correct / skip) and a separate
+  **count-first, reveal-prediction-later** tab for count GT. Raw pre-labels are immutable.
+- **Measure:** counting MAE/WAPE and direction accuracy, annotation P/R/F1@0.5 and human-effort
+  stats, per-stage speed per frame, VLM latency, and environment metadata.
 
-| File | Contents |
+---
+
+## Results at a glance
+
+Full report: [`reports/report.md`](reports/report.md) · raw metrics:
+[`reports/metrics.json`](reports/metrics.json) · charts: [`reports/figures/`](reports/figures/) ·
+per-frame timings: [`reports/timings.csv`](reports/timings.csv).
+
+### Counting error (primary line, `unique` mode, 3 clips / 5 clip-class pairs)
+
+| Metric | Value |
 |---|---|
-| `overlay.mp4` | Boxes, track IDs, counting line, live counters, crossing highlights. |
-| `events.jsonl` | One JSON event per confirmed crossing. |
-| `counts.json` | Per-line/class `in` / `out` / `total`, run provenance, and speed statistics. |
-| `timings.csv` | Per-frame timing breakdown. |
+| WAPE | **0.211** (Σ\|error\| / Σ GT = 4 / 19) |
+| MAE | **0.80** objects per (clip, class) |
+| Exact match | **4 / 5** pairs (80%) |
 
-Useful options: `--mode unique|events`, `--classes`, `--no-overlay`, `--config`, `--manifest`,
-`--anchor`, `--in-side`, `--device`, `--warmup`, `--output-dir`, `--verbose`.
+| Clip | Class | GT IN / OUT | Pred IN / OUT | Signed error |
+|---|---|---|---|---|
+| `crosswalk_red_car` | person | 0 / 0 | 0 / 0 | +0 |
+| `crosswalk_red_car` | car | 2 / 0 | 2 / 0 | +0 |
+| `highway_bridge_traffic` | car | 6 / 4 | 6 / 4 | +0 |
+| `pedestrians_summer_street` | person | 7 / 0 | 3 / 0 | **−4** |
+| `pedestrians_summer_street` | car | 0 / 0 | 0 / 0 | +0 |
 
-Run the tests and linter:
+The only error is the dense summer-street crowd: several pedestrians in a tight group were tracked
+with one ID or never reached the line before the 20 s clip ended. This is a real tracker limitation,
+not a scoring artifact.
 
-```bash
-uv run pytest tests/unit
-uv run pytest tests/integration   # synthetic clip + fake tracker, needs the count extra
-uv run ruff check .
-```
+### Annotation quality (3 reviewed frames, 1 per clip, IoU ≥ 0.5)
 
-The unit tests for the counting engine need neither a GPU nor model weights. If your machine blocks
-the console-script shims (Windows application-control error 4551), invoke them as modules instead:
-`.venv/Scripts/python.exe -m pytest tests/unit` and `.venv/Scripts/python.exe -m ruff check .`.
+| Class | GT boxes | VLM boxes | TP | FP | FN | Precision | Recall | F1 | Count MAE/frame |
+|---|---|---|---|---|---|---|---|---|---|
+| person | 15 | 1 | 0 | 1 | 15 | 0.000 | 0.000 | 0.000 | 4.67 |
+| car | 18 | 12 | 0 | 12 | 18 | 0.000 | 0.000 | 0.000 | 2.67 |
+| **micro overall** | 33 | 13 | 0 | 13 | 33 | **0.000** | **0.000** | **0.000** | 7.33 |
+
+All 3 reviewed frames required corrections (acceptance rate 0.000). On this bounded CPU run,
+Qwen2.5-VL grouped several people into a single oversized box or localized distant traffic instead of
+the foreground cars, and one frame produced a degenerate loop of repeated boxes (`parse_ok=false`,
+0 proposals kept after one repair retry). **This is why VLM boxes are proposals, never GT.** See
+[`docs/architecture.md`](docs/architecture.md) and the VLM screenshots in the demo.
+
+### Speed per frame (steady-state, 10 warm-up frames excluded, 1,770 measured frames)
+
+| Stage | Mean ms | p50 ms | p95 ms | FPS (1000 / mean) |
+|---|---|---|---|---|
+| `decode_ms` | 2.42 | 2.32 | 3.54 | 413.6 |
+| `track_ms` (YOLOv8n + ByteTrack) | 36.64 | 34.99 | 40.43 | 27.3 |
+| `count_ms` (state machine) | 0.08 | 0.08 | 0.12 | 12042.5 |
+| **`pipeline_ms` (headline)** | **36.72** | **35.06** | **40.53** | **27.2** |
+| `overlay_ms` (draw + H.264 encode) | 4.96 | 4.89 | 6.45 | 201.7 |
+| `total_ms` (end-to-end) | 44.10 | 42.47 | 48.75 | 22.7 |
+
+Environment: Windows 11, Python 3.12.10, Intel i7-11850H (16 logical CPUs), 31.7 GB RAM,
+`torch 2.16.0+cpu` (**no CUDA available**; an NVIDIA T1200 4 GB is present but the PyTorch CUDA
+index was unreachable from this network), `ultralytics 8.4.258`, `opencv-python 5.1.0.95`,
+`transformers 5.27.1`, `streamlit 1.69.0`. Model: `yolov8n.pt`, `imgsz 640`, `conf 0.25`, `iou 0.7`.
+
+### VLM offline annotation latency (not video FPS)
+
+| Clip | Model / device | Frames | Parse failures | Mean s/frame |
+|---|---|---|---|---|
+| `pedestrians_summer_street` | Qwen2.5-VL-3B-Instruct / cpu fp32 | 1 | 0 | 118.62 |
+| `highway_bridge_traffic` | Qwen2.5-VL-3B-Instruct / cpu fp32 | 1 | 0 | 260.62 |
+| `crosswalk_red_car` | Qwen2.5-VL-3B-Instruct / cpu fp32 | 1 | 1 | 1316.71 |
 
 ---
 
-## How counting works
+## How it works
 
 ```
-video frames -> YOLOv8 detections -> ByteTrack IDs -> LineCounter -> events/counts + overlay
+                       data/manifests/videos.yaml
+                        (clips, lines, classes, in_side)
+                                   │
+            ┌──────────────────────┴──────────────────────┐
+            │                                             │
+   COUNT PIPELINE                               ANNOTATE PIPELINE
+   svc count <video>                            svc sample → svc prelabel
+      │                                             │
+      ▼                                             ▼
+   YOLOv8 + ByteTrack                         Qwen2.5-VL (strict JSON)
+      │                                             │
+      ▼                                             ▼
+   LineCounter state machine                  data/prelabels/<id>/*.json (immutable)
+      │                                             │ Streamlit: accept / correct / skip
+      ▼                                             ▼
+   overlay.mp4, events.jsonl,                  data/reviewed/<id>/*.json (box GT)
+   counts.json, timings.csv                    data/ground_truth/counts/<id>.json (count GT)
+      └──────────────────────┬──────────────────────┘
+                             ▼
+                    svc evaluate → reports/
 ```
 
-1. **Detect and track:** YOLOv8 detects target classes; ByteTrack assigns persistent track IDs. The
-   tracker is reset for every video and tuned via `configs/bytetrack.yaml`.
-2. **Anchor:** each box is reduced to its bottom-center (or center) point.
-3. **Hysteresis:** a track's stable side of a line changes only after the anchor moves beyond a
-   dead band (`hysteresis_px`) for `min_confirm_frames` consecutive frames.
-4. **Segment bounds:** the actual crossing of the infinite line is interpolated between consecutive
-   anchors; it counts only if that point projects onto the drawn segment (`0 <= t <= 1`).
-5. **Count once:** in `unique` mode a `(track_id, line_id)` pair emits at most one event; its first
-   confirmed crossing sets the direction. `events` mode counts every confirmed crossing for
-   entry/exit monitoring.
+1. **Detect and track:** YOLOv8 detects `person`/`car`; ByteTrack assigns persistent IDs (tracker
+   reset per video, tuned in [`configs/bytetrack.yaml`](configs/bytetrack.yaml)).
+2. **Anchor:** each box reduces to its bottom-center point (configurable).
+3. **Hysteresis:** a track's stable side of the line changes only after the anchor moves beyond
+   `hysteresis_px = 8` for `min_confirm_frames = 2` consecutive frames.
+4. **Segment bounds:** the crossing of the infinite line is interpolated between consecutive
+   anchors and counted only if it projects onto the drawn segment.
+5. **Count once:** `unique` mode emits at most one event per `(track_id, line_id)`; the first
+   confirmed crossing sets direction (`IN` when entering `in_side`). `events` mode counts repeats.
 
-All persisted geometry is normalized to `[0, 1]`; see [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md)
-for the JSON contracts.
+Signed-distance convention: `d = ((bx-ax)(py-ay) - (by-ay)(px-ax)) / |B-A|`. Positive is the left
+normal of `A→B` in image coordinates (y down): screen-left for a top→bottom line, screen-bottom for
+a left→right line. All persisted geometry is normalized to `[0, 1]`.
 
-### Known limitation
+See [`docs/architecture.md`](docs/architecture.md) for component details and contracts.
 
-ByteTrack cannot preserve an ID through a very long occlusion. If a track expires and the same
-object is re-acquired with a new ID, it can be counted again. Mitigations are tuning `track_buffer`,
-choosing clips with short occlusions, and (later) appearance-based track reconciliation.
+---
+
+## Quickstart
+
+Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/). On this Windows machine the uv
+console-script shims hit application-control error 4551, so module invocation is shown below;
+`uv run <cmd>` works on other platforms.
+
+```bash
+uv sync --extra count --extra annotate --extra validate --extra eval
+
+# 1. Place the 3 benchmark clips under data/raw/ (see Dataset below), or point
+#    data/manifests/videos.yaml at your own static-camera clips.
+.venv/Scripts/python.exe -m svc sample                # frames + samples.json
+.venv/Scripts/python.exe -m svc prelabel --limit 1    # bounded VLM sample (frame 0 per clip)
+.venv/Scripts/python.exe -m svc ui                    # Streamlit: review boxes + confirm count GT
+
+# 2. Counting + prediction-free previews + evaluation
+.venv/Scripts/python.exe -m svc count pedestrians_summer_street
+.venv/Scripts/python.exe -m svc preview
+.venv/Scripts/python.exe -m svc evaluate              # reports/metrics.json, report.md, figures
+```
+
+`svc count` also accepts a raw video path plus `--line "x1,y1,x2,y2"`, `--classes`, `--mode`,
+`--anchor`, `--in-side`, `--device`, `--warmup`, `--no-overlay`, `--config`, `--manifest`.
+Outputs go to `data/outputs/<video_id>/`: `overlay.mp4`, `events.jsonl`, `counts.json`, `timings.csv`.
+
+Run tests and linter (the unit tests need no weights or GPU; integration tests need `--extra count`):
+
+```bash
+.venv/Scripts/python.exe -m pytest tests/unit -q
+.venv/Scripts/python.exe -m pytest tests/integration -q
+.venv/Scripts/python.exe -m ruff check .
+.venv/Scripts/python.exe -m ruff format --check .
+```
+
+---
+
+## Dataset & ground truth
+
+Three 20 s clips (1280×720, 30 fps, no audio), taken from the first 20 seconds of Pexels videos
+mirrored in the `sample-videos` release of
+[`aparsoft/yolo-streamlit-detection-tracking`](https://github.com/aparsoft/yolo-streamlit-detection-tracking).
+Pexels licence: free to use, modify and redistribute. SHA-256 checksums and counting lines are in
+[`data/manifests/videos.yaml`](data/manifests/videos.yaml); raw MP4s are gitignored.
+
+| Clip | Source (Pexels) | Classes | Primary line / IN side |
+|---|---|---|---|
+| `pedestrians_summer_street` | [38045690](https://www.pexels.com/video/pedestrians-cross-busy-city-street-on-summer-day-38045690/) | person, car | `x=0.50`, `y=0.40..0.96`, `negative` (screen-right; left→right walkers) |
+| `highway_bridge_traffic` | [37494789](https://www.pexels.com/video/dynamic-city-traffic-on-elevated-highway-bridge-37494789/) | car | `y=0.55`, `x=0.02..0.98`, `positive` (screen-bottom; approaching traffic) |
+| `crosswalk_red_car` | [2836277](https://www.pexels.com/video/people-waiting-to-cross-the-street-on-the-pedestrian-lane-2836277/) | person, car | `x=0.25`, `y=0.62..0.97`, `positive` (screen-left; right→left cars) |
+
+**Sampling:** every 2.0 s → 10 frames per clip (30 sampled JPEGs; `data/frames/` is gitignored).
+**Box GT rubric:** every clearly visible `person`/`car` at least ~20 px tall in 720p, tight box,
+no duplicates; tiny distant blobs excluded. Vans/SUVs/pickups count as `car`; buses and large
+trucks do not. Only the 3 bounded pre-labelled frames (frame 0 of each clip) have reviewed GT:
+`data/reviewed/<clip>/000000.json`, drafted from visually checked YOLOv8n detections with duplicate
+ detections removed and one missed distant car added. Raw immutable VLM responses are committed
+under `data/prelabels/<clip>/000000.json` alongside `run.json` provenance.
+
+**Count-GT protocol ("count first, reveal later"):** the Streamlit Count GT tab plays a
+prediction-free line-only preview (`svc preview`), collects per-class IN/OUT counts and notes, and
+only reveals the model's prediction after the reviewer enters their numbers. Saving always writes
+the reviewer's numbers. All three count GT files in `data/ground_truth/counts/` are tagged
+`verified_by: svc-ai-assisted` with explicit notes; they are **not** human-verified Kenza counts.
+The pedestrian crowd count (7 IN) carries an uncertainty of ±1 due to occlusion.
+
+---
+
+## Metrics definitions
+
+- **Counting:** per `(clip, class)` on the primary line, signed error = `pred_total − gt_total`,
+  `AE = |error|`, `RE = AE / gt_total` (n/a when GT = 0). `MAE` = mean AE over pairs;
+  `WAPE` = Σ AE / Σ GT. Exact-match and direction-exact rates are also reported.
+- **Annotation:** class-aware Hungarian matching on IoU at threshold 0.50; TP = same class and
+  IoU ≥ 0.5; unmatched pre-labels = FP, unmatched reviewed boxes = FN; micro/per-class P/R/F1,
+  mean matched IoU, per-frame count MAE; acceptance/correction rates and review seconds.
+  `review_seconds` here are for the AI-assisted pass, not human annotation time.
+- **Speed:** `pipeline_ms` = decode-independent YOLOv8 + ByteTrack + counting; `total_ms` adds
+  decode and overlay rendering/encoding. Warm-up frames excluded; hardware and package versions
+  recorded in `counts.json`, `run.json`, and the report. VLM latency is reported separately in
+  seconds per sampled frame.
+
+---
+
+## Limitations
+
+- Static camera only; a moving camera invalidates a fixed image-space line.
+- Small curated set (3 clips × 20 s) and only one primary line per clip; results do not generalize.
+- ByteTrack can switch IDs after long occlusions, causing double counts or missed counts; the
+  dense pedestrian clip shows the latter.
+- CPU-only fp32 VLM inference is extremely slow (2–22 minutes per frame), so pre-labeling was
+  bounded to 3 frames. On a CUDA GPU with 4-bit quantization, throughput would be much higher.
+- Qwen2.5-VL-3B proposals in this run had zero IoU ≥ 0.5 matches with reviewed boxes and one
+  degenerate parse failure; the review step is mandatory, and these numbers are reported honestly.
+- No authentication or concurrency in the Streamlit app: single reviewer, file-backed storage.
 
 ---
 
@@ -107,19 +250,25 @@ choosing clips with short occlusions, and (later) appearance-based track reconci
 
 ```text
 SmartVideoCounter/
-├─ configs/                    # default.yaml, bytetrack.yaml
-├─ data/
-│  ├─ manifests/               # clips, lines, classes, licenses
-│  ├─ raw/, frames/, outputs/  # ignored: clips, sampled frames, run outputs
-│  ├─ prelabels/, reviewed/, ground_truth/   # annotation artifacts (later phases)
-├─ docs/PROJECT_PLAN.md        # full architecture, steps, metrics, roadmap
+├─ configs/                 # default.yaml, bytetrack.yaml
+├─ apps/streamlit_app.py    # streamlit launcher
 ├─ src/svc/
-│  ├─ schemas.py, config.py
-│  ├─ counting/geometry.py, line_counter.py, pipeline.py
-│  ├─ detection/yolo_bytetrack.py
-│  ├─ video.py, viz/overlay.py
-│  └─ cli.py
-└─ tests/unit/
+│  ├─ cli.py, config.py, schemas.py, video.py
+│  ├─ detection/            # yolo_bytetrack.py
+│  ├─ counting/             # geometry.py, line_counter.py, pipeline.py
+│  ├─ annotate/             # sampler.py, prompts.py, parser.py, vlm_labeler.py
+│  ├─ validation/           # store.py, service.py, streamlit_app.py, box_editor/index.html
+│  ├─ evaluation/           # matching.py, annotation_metrics.py, counting_metrics.py,
+│  │                        # speed.py, report.py
+│  └─ viz/overlay.py
+├─ data/
+│  ├─ manifests/videos.yaml, videos.example.yaml
+│  ├─ prelabels/, reviewed/, ground_truth/counts/   # committed JSON artifacts
+│  └─ raw/, frames/, outputs/                       # gitignored media
+├─ reports/                 # metrics.json, report.md, figures/, timings.csv
+├─ demo/                    # demo.mp4, storyboard.md
+├─ docs/                    # PROJECT_PLAN.md, architecture.md, assets/
+└─ tests/                   # unit/ + integration/
 ```
 
 ---
@@ -128,19 +277,24 @@ SmartVideoCounter/
 
 - [x] Phase 0–1: contracts, config, manifest, repo skeleton, CI
 - [x] Phase 2: YOLOv8 + ByteTrack counting core, overlay, CLI, tests
-- [ ] Phase 3: dataset clips, manifest, verified count ground truth
-- [ ] Phase 4: Qwen-VL pre-labeling
-- [ ] Phase 5: Streamlit validation app
-- [ ] Phase 6: counting error, annotation quality, speed report
-- [ ] Phase 7–8: hardening, README results, demo video, release
+- [x] Phase 3: 3 licensed clips, manifest with SHA-256, count GT (AI-assisted)
+- [x] Phase 4: Qwen-VL pre-labeling, parser, provenance, bounded CPU run
+- [x] Phase 5: Streamlit validation app, box editor, accept/correct/skip, count-GT tab
+- [x] Phase 6: counting error, annotation quality, speed report, figures
+- [x] Phase 7–8: README results, architecture docs, demo video, packaging
+- [ ] Optional next: CUDA/4-bit VLM run over all 30 sampled frames; appearance-based track
+  reconciliation; multi-line and camera-motion support.
 
-Architecture, phase plan, metric definitions, repository layout, and publishing checklist live in
-[`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md).
+Architecture, metric definitions, and the original blueprint live in
+[`docs/architecture.md`](docs/architecture.md) and [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md).
 
 ---
 
-## License
+## License & acknowledgements
 
-AGPL-3.0-only. This project uses Ultralytics YOLOv8, whose open-source licensing is AGPL-3.0; see
-[`LICENSE`](LICENSE). Model weights and benchmark clips keep their own licenses and are not committed
-to this repository.
+**AGPL-3.0-only** — see [`LICENSE`](LICENSE). Ultralytics YOLOv8 is distributed under AGPL-3.0;
+this project keeps the same license. Model weights (`yolov8n.pt`, `Qwen/Qwen2.5-VL-3B-Instruct`)
+and benchmark clips keep their own licenses and are not committed.
+
+Thanks to Ultralytics (YOLOv8), ByteTrack, Qwen (Qwen2.5-VL), Streamlit, and the Pexels creators
+whose clips are attributed above.

@@ -1,0 +1,838 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-26T21:26:15.375820+00:00",
+  "dataset": {
+    "videos": [
+      {
+        "id": "pedestrians_summer_street",
+        "path": "data/raw/pedestrians_summer_street.mp4",
+        "source_url": "https://www.pexels.com/video/pedestrians-cross-busy-city-street-on-summer-day-38045690/",
+        "license": "Pexels (mirror: aparsoft/yolo-streamlit-detection-tracking@sample-videos)",
+        "sha256": "ad1314c60f586a686cfa0a8505ec8f29f716a178317fd53e294ac034455548cd",
+        "fps": 30.0,
+        "width": 1280,
+        "height": 720,
+        "classes": [
+          "person",
+          "car"
+        ],
+        "primary_line": "main",
+        "lines": [
+          {
+            "id": "main",
+            "a": [
+              0.5,
+              0.4
+            ],
+            "b": [
+              0.5,
+              0.96
+            ],
+            "in_side": "negative"
+          }
+        ]
+      },
+      {
+        "id": "highway_bridge_traffic",
+        "path": "data/raw/highway_bridge_traffic.mp4",
+        "source_url": "https://www.pexels.com/video/dynamic-city-traffic-on-elevated-highway-bridge-37494789/",
+        "license": "Pexels (mirror: aparsoft/yolo-streamlit-detection-tracking@sample-videos)",
+        "sha256": "b283a12c126ff133f773e8a1b7136f32b9cbb133d86c8cbb5162464bc52d750e",
+        "fps": 30.0,
+        "width": 1280,
+        "height": 720,
+        "classes": [
+          "car"
+        ],
+        "primary_line": "main",
+        "lines": [
+          {
+            "id": "main",
+            "a": [
+              0.02,
+              0.55
+            ],
+            "b": [
+              0.98,
+              0.55
+            ],
+            "in_side": "positive"
+          }
+        ]
+      },
+      {
+        "id": "crosswalk_red_car",
+        "path": "data/raw/crosswalk_red_car.mp4",
+        "source_url": "https://www.pexels.com/video/people-waiting-to-cross-the-street-on-the-pedestrian-lane-2836277/",
+        "license": "Pexels (mirror: aparsoft/yolo-streamlit-detection-tracking@sample-videos)",
+        "sha256": "fb7aff2d08d8c8aa0000ce672185745a54cbfae6eb0b17e58426449a2fb3de02",
+        "fps": 30.0,
+        "width": 1280,
+        "height": 720,
+        "classes": [
+          "person",
+          "car"
+        ],
+        "primary_line": "main",
+        "lines": [
+          {
+            "id": "main",
+            "a": [
+              0.25,
+              0.62
+            ],
+            "b": [
+              0.25,
+              0.97
+            ],
+            "in_side": "positive"
+          }
+        ]
+      }
+    ],
+    "clips": 3,
+    "classes": [
+      "person",
+      "car"
+    ],
+    "count_gt_present": [
+      "crosswalk_red_car",
+      "highway_bridge_traffic",
+      "pedestrians_summer_street"
+    ],
+    "reviewed_frames": 3,
+    "prelabel_frames": 3
+  },
+  "config": {
+    "project": {
+      "seed": 42,
+      "data_dir": "data",
+      "reports_dir": "reports",
+      "models_dir": "models"
+    },
+    "video": {
+      "sample_every_s": 2.0
+    },
+    "detector": {
+      "model": "yolov8n.pt",
+      "imgsz": 640,
+      "conf": 0.25,
+      "iou": 0.7,
+      "classes": [
+        "person",
+        "car"
+      ],
+      "device": "auto"
+    },
+    "tracker": {
+      "config": "configs/bytetrack.yaml"
+    },
+    "counting": {
+      "mode": "unique",
+      "anchor": "bottom_center",
+      "per_class_anchor": {},
+      "hysteresis_px": 8.0,
+      "min_confirm_frames": 2,
+      "min_track_age": 3
+    },
+    "output": {
+      "save_overlay": true,
+      "draw_confidence": false,
+      "crf": 23,
+      "preset": "veryfast"
+    },
+    "benchmark": {
+      "warmup_frames": 10
+    },
+    "annotate": {
+      "vlm_model": "Qwen/Qwen2.5-VL-3B-Instruct",
+      "prompt_version": "v1",
+      "max_new_tokens": 1024,
+      "seed": 42,
+      "sample_every_s": 2.0,
+      "coordinate_mode": "normalized_1000",
+      "device": "auto",
+      "quantization": "auto",
+      "max_pixels": 501760,
+      "min_pixels": 200704
+    }
+  },
+  "counting": {
+    "overall": {
+      "pairs": 5,
+      "clips": 3,
+      "mae": 0.8,
+      "wape": 0.21052631578947367,
+      "exact_match_rate": 0.8,
+      "within_1_rate": 0.8,
+      "direction_exact_match_rate": 0.8,
+      "total_abs_error": 4,
+      "total_gt": 19,
+      "total_pred": 15,
+      "total_signed_error": -4
+    },
+    "per_clip": {
+      "crosswalk_red_car": {
+        "line_id": "main",
+        "mode_pred": "unique",
+        "mode_gt": "unique",
+        "pairs": [
+          {
+            "video_id": "crosswalk_red_car",
+            "line_id": "main",
+            "label": "person",
+            "pred_in": 0,
+            "pred_out": 0,
+            "pred_total": 0,
+            "gt_in": 0,
+            "gt_out": 0,
+            "gt_total": 0,
+            "signed_error": 0,
+            "abs_error": 0,
+            "relative_error": null,
+            "direction_exact_match": true,
+            "exact_match": true,
+            "within_1": true,
+            "mode_match": true
+          },
+          {
+            "video_id": "crosswalk_red_car",
+            "line_id": "main",
+            "label": "car",
+            "pred_in": 2,
+            "pred_out": 0,
+            "pred_total": 2,
+            "gt_in": 2,
+            "gt_out": 0,
+            "gt_total": 2,
+            "signed_error": 0,
+            "abs_error": 0,
+            "relative_error": 0.0,
+            "direction_exact_match": true,
+            "exact_match": true,
+            "within_1": true,
+            "mode_match": true
+          }
+        ],
+        "total_pred": 2,
+        "total_gt": 2,
+        "total_abs_error": 0
+      },
+      "highway_bridge_traffic": {
+        "line_id": "main",
+        "mode_pred": "unique",
+        "mode_gt": "unique",
+        "pairs": [
+          {
+            "video_id": "highway_bridge_traffic",
+            "line_id": "main",
+            "label": "car",
+            "pred_in": 6,
+            "pred_out": 4,
+            "pred_total": 10,
+            "gt_in": 6,
+            "gt_out": 4,
+            "gt_total": 10,
+            "signed_error": 0,
+            "abs_error": 0,
+            "relative_error": 0.0,
+            "direction_exact_match": true,
+            "exact_match": true,
+            "within_1": true,
+            "mode_match": true
+          }
+        ],
+        "total_pred": 10,
+        "total_gt": 10,
+        "total_abs_error": 0
+      },
+      "pedestrians_summer_street": {
+        "line_id": "main",
+        "mode_pred": "unique",
+        "mode_gt": "unique",
+        "pairs": [
+          {
+            "video_id": "pedestrians_summer_street",
+            "line_id": "main",
+            "label": "person",
+            "pred_in": 3,
+            "pred_out": 0,
+            "pred_total": 3,
+            "gt_in": 7,
+            "gt_out": 0,
+            "gt_total": 7,
+            "signed_error": -4,
+            "abs_error": 4,
+            "relative_error": 0.5714285714285714,
+            "direction_exact_match": false,
+            "exact_match": false,
+            "within_1": false,
+            "mode_match": true
+          },
+          {
+            "video_id": "pedestrians_summer_street",
+            "line_id": "main",
+            "label": "car",
+            "pred_in": 0,
+            "pred_out": 0,
+            "pred_total": 0,
+            "gt_in": 0,
+            "gt_out": 0,
+            "gt_total": 0,
+            "signed_error": 0,
+            "abs_error": 0,
+            "relative_error": null,
+            "direction_exact_match": true,
+            "exact_match": true,
+            "within_1": true,
+            "mode_match": true
+          }
+        ],
+        "total_pred": 3,
+        "total_gt": 7,
+        "total_abs_error": 4
+      }
+    },
+    "pairs": [
+      {
+        "video_id": "crosswalk_red_car",
+        "line_id": "main",
+        "label": "person",
+        "pred_in": 0,
+        "pred_out": 0,
+        "pred_total": 0,
+        "gt_in": 0,
+        "gt_out": 0,
+        "gt_total": 0,
+        "signed_error": 0,
+        "abs_error": 0,
+        "relative_error": null,
+        "direction_exact_match": true,
+        "exact_match": true,
+        "within_1": true,
+        "mode_match": true
+      },
+      {
+        "video_id": "crosswalk_red_car",
+        "line_id": "main",
+        "label": "car",
+        "pred_in": 2,
+        "pred_out": 0,
+        "pred_total": 2,
+        "gt_in": 2,
+        "gt_out": 0,
+        "gt_total": 2,
+        "signed_error": 0,
+        "abs_error": 0,
+        "relative_error": 0.0,
+        "direction_exact_match": true,
+        "exact_match": true,
+        "within_1": true,
+        "mode_match": true
+      },
+      {
+        "video_id": "highway_bridge_traffic",
+        "line_id": "main",
+        "label": "car",
+        "pred_in": 6,
+        "pred_out": 4,
+        "pred_total": 10,
+        "gt_in": 6,
+        "gt_out": 4,
+        "gt_total": 10,
+        "signed_error": 0,
+        "abs_error": 0,
+        "relative_error": 0.0,
+        "direction_exact_match": true,
+        "exact_match": true,
+        "within_1": true,
+        "mode_match": true
+      },
+      {
+        "video_id": "pedestrians_summer_street",
+        "line_id": "main",
+        "label": "person",
+        "pred_in": 3,
+        "pred_out": 0,
+        "pred_total": 3,
+        "gt_in": 7,
+        "gt_out": 0,
+        "gt_total": 7,
+        "signed_error": -4,
+        "abs_error": 4,
+        "relative_error": 0.5714285714285714,
+        "direction_exact_match": false,
+        "exact_match": false,
+        "within_1": false,
+        "mode_match": true
+      },
+      {
+        "video_id": "pedestrians_summer_street",
+        "line_id": "main",
+        "label": "car",
+        "pred_in": 0,
+        "pred_out": 0,
+        "pred_total": 0,
+        "gt_in": 0,
+        "gt_out": 0,
+        "gt_total": 0,
+        "signed_error": 0,
+        "abs_error": 0,
+        "relative_error": null,
+        "direction_exact_match": true,
+        "exact_match": true,
+        "within_1": true,
+        "mode_match": true
+      }
+    ],
+    "missing": {
+      "predictions": [],
+      "ground_truth": []
+    }
+  },
+  "annotation": {
+    "iou_threshold": 0.5,
+    "frames": {
+      "prelabels_total": 3,
+      "prelabel_parse_failures": 1,
+      "reviewed_total": 3,
+      "evaluated": 3,
+      "skipped": 0,
+      "missing_prelabel": 0
+    },
+    "overall": {
+      "tp": 0,
+      "fp": 13,
+      "fn": 33,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "mean_matched_iou": null,
+      "count_mae": 7.333333333333333
+    },
+    "per_class": {
+      "person": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 15,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "mean_matched_iou": null,
+        "count_mae": 4.666666666666667,
+        "gt_boxes": 15,
+        "pred_boxes": 1
+      },
+      "car": {
+        "tp": 0,
+        "fp": 12,
+        "fn": 18,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "mean_matched_iou": null,
+        "count_mae": 2.6666666666666665,
+        "gt_boxes": 18,
+        "pred_boxes": 12
+      }
+    },
+    "human_effort": {
+      "accepted_frames": 0,
+      "corrected_frames": 3,
+      "skipped_frames": 0,
+      "acceptance_rate": 0.0,
+      "correction_rate": 1.0,
+      "median_review_seconds": 0.0,
+      "mean_review_seconds": 0.0,
+      "median_review_seconds_evaluated": 0.0,
+      "total_review_seconds": 0.0
+    },
+    "per_video": {
+      "pedestrians_summer_street": {
+        "frames_reviewed": 1,
+        "accepted": 0,
+        "corrected": 1,
+        "skipped": 0,
+        "prelabels": 1
+      },
+      "highway_bridge_traffic": {
+        "frames_reviewed": 1,
+        "accepted": 0,
+        "corrected": 1,
+        "skipped": 0,
+        "prelabels": 1
+      },
+      "crosswalk_red_car": {
+        "frames_reviewed": 1,
+        "accepted": 0,
+        "corrected": 1,
+        "skipped": 0,
+        "prelabels": 1
+      }
+    },
+    "videos": [
+      "pedestrians_summer_street",
+      "highway_bridge_traffic",
+      "crosswalk_red_car"
+    ]
+  },
+  "speed": {
+    "per_clip": {
+      "pedestrians_summer_street": {
+        "frames_processed": 600,
+        "model": "yolov8n.pt",
+        "imgsz": 640,
+        "conf": 0.25,
+        "iou": 0.7,
+        "speed": {
+          "frames_total": 600,
+          "frames_measured": 590,
+          "warmup_frames_excluded": 10,
+          "stages": {
+            "decode_ms": {
+              "frames": 590,
+              "mean_ms": 2.6663783050395775,
+              "p50_ms": 2.4916999973356724,
+              "p95_ms": 3.889399995387066,
+              "fps": 375.04055523927497
+            },
+            "track_ms": {
+              "frames": 590,
+              "mean_ms": 39.490734915122275,
+              "p50_ms": 35.29720000369707,
+              "p95_ms": 40.70610000053421,
+              "fps": 25.32239529472691
+            },
+            "count_ms": {
+              "frames": 590,
+              "mean_ms": 0.08874372857863526,
+              "p50_ms": 0.08610000077169389,
+              "p95_ms": 0.11980000272160396,
+              "fps": 11268.401903058493
+            },
+            "pipeline_ms": {
+              "frames": 590,
+              "mean_ms": 39.57947864370091,
+              "p50_ms": 35.383999995246995,
+              "p95_ms": 40.7848999966518,
+              "fps": 25.265618301901267
+            },
+            "overlay_ms": {
+              "frames": 590,
+              "mean_ms": 5.611131355988742,
+              "p50_ms": 5.5114999995566905,
+              "p95_ms": 6.673600000794977,
+              "fps": 178.21717877495476
+            },
+            "total_ms": {
+              "frames": 590,
+              "mean_ms": 47.85698830472923,
+              "p50_ms": 43.61999998945976,
+              "p95_ms": 49.528599993209355,
+              "fps": 20.89558986939385
+            }
+          },
+          "model_load_s": 5.3343,
+          "frames_processed": 600
+        },
+        "environment": {
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.12.10",
+          "cpu_count": 16,
+          "packages": {
+            "torch": "2.16.0",
+            "ultralytics": "8.4.258",
+            "opencv-python": "5.1.0.95",
+            "opencv-python-headless": null,
+            "numpy": "2.5.5",
+            "transformers": "5.27.1",
+            "streamlit": "1.69.0"
+          },
+          "gpu": null,
+          "cuda": null,
+          "torch_device": "cpu"
+        }
+      },
+      "highway_bridge_traffic": {
+        "frames_processed": 600,
+        "model": "yolov8n.pt",
+        "imgsz": 640,
+        "conf": 0.25,
+        "iou": 0.7,
+        "speed": {
+          "frames_total": 600,
+          "frames_measured": 590,
+          "warmup_frames_excluded": 10,
+          "stages": {
+            "decode_ms": {
+              "frames": 590,
+              "mean_ms": 2.292820169643195,
+              "p50_ms": 2.203600000939332,
+              "p95_ms": 3.129500000795815,
+              "fps": 436.14410464455153
+            },
+            "track_ms": {
+              "frames": 590,
+              "mean_ms": 34.929664237242214,
+              "p50_ms": 34.65739999955986,
+              "p95_ms": 39.852000001701526,
+              "fps": 28.628961137673752
+            },
+            "count_ms": {
+              "frames": 590,
+              "mean_ms": 0.07052237294482115,
+              "p50_ms": 0.06439999560825527,
+              "p95_ms": 0.10649999603629112,
+              "fps": 14179.897219034736
+            },
+            "pipeline_ms": {
+              "frames": 590,
+              "mean_ms": 35.000186610187036,
+              "p50_ms": 34.727200007182546,
+              "p95_ms": 39.920499999425374,
+              "fps": 28.571276237394212
+            },
+            "overlay_ms": {
+              "frames": 590,
+              "mean_ms": 4.387485084651232,
+              "p50_ms": 4.224999996949919,
+              "p95_ms": 5.656499997712672,
+              "fps": 227.92100273988547
+            },
+            "total_ms": {
+              "frames": 590,
+              "mean_ms": 41.68049186448146,
+              "p50_ms": 41.48269999859622,
+              "p95_ms": 46.86039999796776,
+              "fps": 23.992039327447625
+            }
+          },
+          "model_load_s": 2.0565,
+          "frames_processed": 600
+        },
+        "environment": {
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.12.10",
+          "cpu_count": 16,
+          "packages": {
+            "torch": "2.16.0",
+            "ultralytics": "8.4.258",
+            "opencv-python": "5.1.0.95",
+            "opencv-python-headless": null,
+            "numpy": "2.5.5",
+            "transformers": "5.27.1",
+            "streamlit": "1.69.0"
+          },
+          "gpu": null,
+          "cuda": null,
+          "torch_device": "cpu"
+        }
+      },
+      "crosswalk_red_car": {
+        "frames_processed": 600,
+        "model": "yolov8n.pt",
+        "imgsz": 640,
+        "conf": 0.25,
+        "iou": 0.7,
+        "speed": {
+          "frames_total": 600,
+          "frames_measured": 590,
+          "warmup_frames_excluded": 10,
+          "stages": {
+            "decode_ms": {
+              "frames": 590,
+              "mean_ms": 2.2936833899081446,
+              "p50_ms": 2.13199999416247,
+              "p95_ms": 3.4680000026128255,
+              "fps": 435.9799632328711
+            },
+            "track_ms": {
+              "frames": 590,
+              "mean_ms": 35.48805050850822,
+              "p50_ms": 35.07689999969443,
+              "p95_ms": 40.522700001019984,
+              "fps": 28.17849911930922
+            },
+            "count_ms": {
+              "frames": 590,
+              "mean_ms": 0.0898518643965471,
+              "p50_ms": 0.08230000094044954,
+              "p95_ms": 0.1362999973935075,
+              "fps": 11129.429608568353
+            },
+            "pipeline_ms": {
+              "frames": 590,
+              "mean_ms": 35.57790237290477,
+              "p50_ms": 35.16739999759011,
+              "p95_ms": 40.60200000094483,
+              "fps": 28.107334421198896
+            },
+            "overlay_ms": {
+              "frames": 590,
+              "mean_ms": 4.876414237342187,
+              "p50_ms": 4.647199995815754,
+              "p95_ms": 6.520000002637971,
+              "fps": 205.0687147007089
+            },
+            "total_ms": {
+              "frames": 590,
+              "mean_ms": 42.7480000001551,
+              "p50_ms": 42.36519999540178,
+              "p95_ms": 48.741300000983756,
+              "fps": 23.392907270430705
+            }
+          },
+          "model_load_s": 2.016,
+          "frames_processed": 600
+        },
+        "environment": {
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.12.10",
+          "cpu_count": 16,
+          "packages": {
+            "torch": "2.16.0",
+            "ultralytics": "8.4.258",
+            "opencv-python": "5.1.0.95",
+            "opencv-python-headless": null,
+            "numpy": "2.5.5",
+            "transformers": "5.27.1",
+            "streamlit": "1.69.0"
+          },
+          "gpu": null,
+          "cuda": null,
+          "torch_device": "cpu"
+        }
+      }
+    },
+    "aggregate": {
+      "frames_measured": 1770,
+      "clips": [
+        "pedestrians_summer_street",
+        "highway_bridge_traffic",
+        "crosswalk_red_car"
+      ],
+      "stages": {
+        "decode_ms": {
+          "frames": 1770,
+          "mean_ms": 2.4176272881355936,
+          "p50_ms": 2.3162,
+          "p95_ms": 3.5394,
+          "fps": 413.62868664969943
+        },
+        "track_ms": {
+          "frames": 1770,
+          "mean_ms": 36.63614988700565,
+          "p50_ms": 34.9943,
+          "p95_ms": 40.433,
+          "fps": 27.29544461097116
+        },
+        "count_ms": {
+          "frames": 1770,
+          "mean_ms": 0.08303932203389831,
+          "p50_ms": 0.0793,
+          "p95_ms": 0.1226,
+          "fps": 12042.487528881558
+        },
+        "pipeline_ms": {
+          "frames": 1770,
+          "mean_ms": 36.71918920903955,
+          "p50_ms": 35.0567,
+          "p95_ms": 40.5245,
+          "fps": 27.2337167987854
+        },
+        "overlay_ms": {
+          "frames": 1770,
+          "mean_ms": 4.958343559322033,
+          "p50_ms": 4.8848,
+          "p95_ms": 6.4487,
+          "fps": 201.68025632671822
+        },
+        "total_ms": {
+          "frames": 1770,
+          "mean_ms": 44.09516005649718,
+          "p50_ms": 42.4691,
+          "p95_ms": 48.7535,
+          "fps": 22.678225880544357
+        }
+      }
+    },
+    "environment": {
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.12.10",
+      "cpu_count": 16,
+      "packages": {
+        "torch": "2.16.0",
+        "ultralytics": "8.4.258",
+        "opencv-python": "5.1.0.95",
+        "opencv-python-headless": null,
+        "numpy": "2.5.5",
+        "transformers": "5.27.1",
+        "streamlit": "1.69.0"
+      },
+      "gpu": null,
+      "cuda": null,
+      "torch_device": "cpu"
+    },
+    "models": [
+      "yolov8n.pt"
+    ]
+  },
+  "vlm": {
+    "runs": [
+      {
+        "video_id": "pedestrians_summer_street",
+        "model": "Qwen/Qwen2.5-VL-3B-Instruct",
+        "revision": null,
+        "prompt_version": "v1",
+        "quantization": "none",
+        "device": "cpu",
+        "coordinate_mode": "normalized_1000",
+        "frames_total": 1,
+        "frames_written": 1,
+        "parse_failures": 0,
+        "mean_latency_s": 118.6231,
+        "median_latency_s": 118.6231,
+        "p95_latency_s": 118.6231,
+        "wall_s": 162.7924,
+        "peak_vram_mb": null
+      },
+      {
+        "video_id": "highway_bridge_traffic",
+        "model": "Qwen/Qwen2.5-VL-3B-Instruct",
+        "revision": null,
+        "prompt_version": "v1",
+        "quantization": "none",
+        "device": "cpu",
+        "coordinate_mode": "normalized_1000",
+        "frames_total": 1,
+        "frames_written": 1,
+        "parse_failures": 0,
+        "mean_latency_s": 260.6223,
+        "median_latency_s": 260.6223,
+        "p95_latency_s": 260.6223,
+        "wall_s": 260.6261,
+        "peak_vram_mb": null
+      },
+      {
+        "video_id": "crosswalk_red_car",
+        "model": "Qwen/Qwen2.5-VL-3B-Instruct",
+        "revision": null,
+        "prompt_version": "v1",
+        "quantization": "none",
+        "device": "cpu",
+        "coordinate_mode": "normalized_1000",
+        "frames_total": 1,
+        "frames_written": 1,
+        "parse_failures": 1,
+        "mean_latency_s": 1316.7051,
+        "median_latency_s": 1316.7051,
+        "p95_latency_s": 1316.7051,
+        "wall_s": 1316.7073,
+        "peak_vram_mb": null
+      }
+    ],
+    "frames_processed": 3,
+    "mean_of_run_means_s": 565.3168333333333,
+    "mean_of_run_medians_s": 565.3168333333333
+  }
+}

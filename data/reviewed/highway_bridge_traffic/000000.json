@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "sample_id": "highway_bridge_traffic__f000000",
+  "video_id": "highway_bridge_traffic",
+  "frame_index": 0,
+  "reviewer": "svc-ai-assisted",
+  "reviewed_at": "2026-12-26T21:23:57.252425Z",
+  "status": "corrected",
+  "review_seconds": 0.0,
+  "objects": [
+    {
+      "label": "car",
+      "bbox": [
+        0.3652,
+        0.3934,
+        0.4218,
+        0.4878
+      ]
+    },
+    {
+      "label": "car",
+      "bbox": [
+        0.4819,
+        0.4797,
+        0.5343,
+        0.5657
+      ]
+    },
+    {
+      "label": "car",
+      "bbox": [
+        0.3019,
+        0.5381,
+        0.3749,
+        0.6568
+      ]
+    },
+    {
+      "label": "car",
+      "bbox": [
+        0.5106,
+        0.7951,
+        0.6145,
+        0.9315
+      ]
+    },
+    {
+      "label": "car",
+      "bbox": [
+        0.2736,
+        0.4586,
+        0.3278,
+        0.5427
+      ]
+    },
+    {
+      "label": "car",
+      "bbox": [
+        0.3346,
+        0.3237,
+        0.376,
+        0.3864
+      ]
+    },
+    {
+      "label": "car",
+      "bbox": [
+        0.5756,
+        0.4925,
+        0.6446,
+        0.6027
+      ]
+    },
+    {
+      "label": "car",
+      "bbox": [
+        0.5413,
+        0.223,
+        0.5771,
+        0.2768
+      ]
+    },
+    {
+      "label": "car",
+      "bbox": [
+        0.5773,
+        0.1881,
+        0.6083,
+        0.2332
+      ]
+    },
+    {
+      "label": "car",
+      "bbox": [
+        0.451,
+        0.019,
+        0.483,
+        0.057
+      ]
+    }
+  ]
+}
