@@ -2,6 +2,7 @@
 
 **Count once. Annotate with a VLM. Validate honestly. Measure.**
 
+[![CI](https://github.com/akmeonuzraa/smart-video-counter/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-green)
 
