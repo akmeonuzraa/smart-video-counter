@@ -382,7 +382,7 @@ def _plot_latency(samples: list[float], path: Path) -> Path | None:
     ax.hist(values, bins=min(40, max(8, len(values) // 30)), color="#6366f1", alpha=0.85)
     ax.axvline(mean, color="#dc2626", linestyle="--", linewidth=1.4, label=f"mean {mean:.1f} ms")
     ax.axvline(p95, color="#f59e0b", linestyle=":", linewidth=1.6, label=f"p95 {p95:.1f} ms")
-    ax.set_xlabel("Pipeline latency per frame (ms, YOLOv8 + ByteTrack + count)")
+    ax.set_xlabel("Pipeline latency per frame (ms, YOLO + ByteTrack + count)")
     ax.set_ylabel("Frames")
     ax.set_title("Per-frame latency distribution (warm-up excluded)")
     ax.legend(frameon=False)
@@ -512,7 +512,7 @@ def render_report_markdown(metrics: dict[str, Any], figure_names: Sequence[str] 
             "accepted / non-skipped reviewed frames",
         ],
         [
-            "YOLOv8 + ByteTrack + count",
+            "YOLO + ByteTrack + count",
             (
                 f"{_fmt(speed_aggregate['stages']['pipeline_ms']['mean_ms'], 2)} ms/frame "
                 f"({_fmt(speed_aggregate['stages']['pipeline_ms']['fps'], 1)} FPS)"

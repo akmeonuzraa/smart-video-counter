@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-26T21:26:15.375820+00:00",
+  "generated_at": "2026-12-27T14:20:01.102424+00:00",
   "dataset": {
     "videos": [
       {
@@ -114,9 +114,9 @@
       "sample_every_s": 2.0
     },
     "detector": {
-      "model": "yolov8n.pt",
-      "imgsz": 640,
-      "conf": 0.25,
+      "model": "yolo11m.pt",
+      "imgsz": 1280,
+      "conf": 0.3,
       "iou": 0.7,
       "classes": [
         "person",
@@ -163,13 +163,13 @@
       "clips": 3,
       "mae": 0.8,
       "wape": 0.21052631578947367,
-      "exact_match_rate": 0.8,
+      "exact_match_rate": 0.6,
       "within_1_rate": 0.8,
-      "direction_exact_match_rate": 0.8,
+      "direction_exact_match_rate": 0.6,
       "total_abs_error": 4,
       "total_gt": 19,
-      "total_pred": 15,
-      "total_signed_error": -4
+      "total_pred": 17,
+      "total_signed_error": -2
     },
     "per_clip": {
       "crosswalk_red_car": {
@@ -228,23 +228,23 @@
             "line_id": "main",
             "label": "car",
             "pred_in": 6,
-            "pred_out": 4,
-            "pred_total": 10,
+            "pred_out": 5,
+            "pred_total": 11,
             "gt_in": 6,
             "gt_out": 4,
             "gt_total": 10,
-            "signed_error": 0,
-            "abs_error": 0,
-            "relative_error": 0.0,
-            "direction_exact_match": true,
-            "exact_match": true,
+            "signed_error": 1,
+            "abs_error": 1,
+            "relative_error": 0.1,
+            "direction_exact_match": false,
+            "exact_match": false,
             "within_1": true,
             "mode_match": true
           }
         ],
-        "total_pred": 10,
+        "total_pred": 11,
         "total_gt": 10,
-        "total_abs_error": 0
+        "total_abs_error": 1
       },
       "pedestrians_summer_street": {
         "line_id": "main",
@@ -255,15 +255,15 @@
             "video_id": "pedestrians_summer_street",
             "line_id": "main",
             "label": "person",
-            "pred_in": 3,
+            "pred_in": 4,
             "pred_out": 0,
-            "pred_total": 3,
+            "pred_total": 4,
             "gt_in": 7,
             "gt_out": 0,
             "gt_total": 7,
-            "signed_error": -4,
-            "abs_error": 4,
-            "relative_error": 0.5714285714285714,
+            "signed_error": -3,
+            "abs_error": 3,
+            "relative_error": 0.42857142857142855,
             "direction_exact_match": false,
             "exact_match": false,
             "within_1": false,
@@ -288,9 +288,9 @@
             "mode_match": true
           }
         ],
-        "total_pred": 3,
+        "total_pred": 4,
         "total_gt": 7,
-        "total_abs_error": 4
+        "total_abs_error": 3
       }
     },
     "pairs": [
@@ -335,16 +335,16 @@
         "line_id": "main",
         "label": "car",
         "pred_in": 6,
-        "pred_out": 4,
-        "pred_total": 10,
+        "pred_out": 5,
+        "pred_total": 11,
         "gt_in": 6,
         "gt_out": 4,
         "gt_total": 10,
-        "signed_error": 0,
-        "abs_error": 0,
-        "relative_error": 0.0,
-        "direction_exact_match": true,
-        "exact_match": true,
+        "signed_error": 1,
+        "abs_error": 1,
+        "relative_error": 0.1,
+        "direction_exact_match": false,
+        "exact_match": false,
         "within_1": true,
         "mode_match": true
       },
@@ -352,15 +352,15 @@
         "video_id": "pedestrians_summer_street",
         "line_id": "main",
         "label": "person",
-        "pred_in": 3,
+        "pred_in": 4,
         "pred_out": 0,
-        "pred_total": 3,
+        "pred_total": 4,
         "gt_in": 7,
         "gt_out": 0,
         "gt_total": 7,
-        "signed_error": -4,
-        "abs_error": 4,
-        "relative_error": 0.5714285714285714,
+        "signed_error": -3,
+        "abs_error": 3,
+        "relative_error": 0.42857142857142855,
         "direction_exact_match": false,
         "exact_match": false,
         "within_1": false,
@@ -401,64 +401,64 @@
       "missing_prelabel": 0
     },
     "overall": {
-      "tp": 0,
-      "fp": 13,
-      "fn": 33,
-      "precision": 0.0,
-      "recall": 0.0,
-      "f1": 0.0,
-      "mean_matched_iou": null,
-      "count_mae": 7.333333333333333
+      "tp": 13,
+      "fp": 0,
+      "fn": 14,
+      "precision": 1.0,
+      "recall": 0.48148148148148145,
+      "f1": 0.65,
+      "mean_matched_iou": 1.0,
+      "count_mae": 4.666666666666667
     },
     "per_class": {
       "person": {
-        "tp": 0,
-        "fp": 1,
-        "fn": 15,
-        "precision": 0.0,
-        "recall": 0.0,
-        "f1": 0.0,
-        "mean_matched_iou": null,
-        "count_mae": 4.666666666666667,
-        "gt_boxes": 15,
+        "tp": 1,
+        "fp": 0,
+        "fn": 9,
+        "precision": 1.0,
+        "recall": 0.1,
+        "f1": 0.18181818181818182,
+        "mean_matched_iou": 1.0,
+        "count_mae": 3.0,
+        "gt_boxes": 10,
         "pred_boxes": 1
       },
       "car": {
-        "tp": 0,
-        "fp": 12,
-        "fn": 18,
-        "precision": 0.0,
-        "recall": 0.0,
-        "f1": 0.0,
-        "mean_matched_iou": null,
-        "count_mae": 2.6666666666666665,
-        "gt_boxes": 18,
+        "tp": 12,
+        "fp": 0,
+        "fn": 5,
+        "precision": 1.0,
+        "recall": 0.7058823529411765,
+        "f1": 0.8275862068965517,
+        "mean_matched_iou": 1.0,
+        "count_mae": 1.6666666666666667,
+        "gt_boxes": 17,
         "pred_boxes": 12
       }
     },
     "human_effort": {
-      "accepted_frames": 0,
-      "corrected_frames": 3,
+      "accepted_frames": 2,
+      "corrected_frames": 1,
       "skipped_frames": 0,
-      "acceptance_rate": 0.0,
-      "correction_rate": 1.0,
-      "median_review_seconds": 0.0,
-      "mean_review_seconds": 0.0,
-      "median_review_seconds_evaluated": 0.0,
-      "total_review_seconds": 0.0
+      "acceptance_rate": 0.6666666666666666,
+      "correction_rate": 0.3333333333333333,
+      "median_review_seconds": 3.867,
+      "mean_review_seconds": 7.285666666666667,
+      "median_review_seconds_evaluated": 3.867,
+      "total_review_seconds": 21.857
     },
     "per_video": {
       "pedestrians_summer_street": {
         "frames_reviewed": 1,
-        "accepted": 0,
-        "corrected": 1,
+        "accepted": 1,
+        "corrected": 0,
         "skipped": 0,
         "prelabels": 1
       },
       "highway_bridge_traffic": {
         "frames_reviewed": 1,
-        "accepted": 0,
-        "corrected": 1,
+        "accepted": 1,
+        "corrected": 0,
         "skipped": 0,
         "prelabels": 1
       },
@@ -480,9 +480,9 @@
     "per_clip": {
       "pedestrians_summer_street": {
         "frames_processed": 600,
-        "model": "yolov8n.pt",
-        "imgsz": 640,
-        "conf": 0.25,
+        "model": "yolo11m.pt",
+        "imgsz": 1280,
+        "conf": 0.3,
         "iou": 0.7,
         "speed": {
           "frames_total": 600,
@@ -491,48 +491,48 @@
           "stages": {
             "decode_ms": {
               "frames": 590,
-              "mean_ms": 2.6663783050395775,
-              "p50_ms": 2.4916999973356724,
-              "p95_ms": 3.889399995387066,
-              "fps": 375.04055523927497
+              "mean_ms": 2.4083018648217163,
+              "p50_ms": 2.2545999963767827,
+              "p95_ms": 3.504299995256588,
+              "fps": 415.23033910619375
             },
             "track_ms": {
               "frames": 590,
-              "mean_ms": 39.490734915122275,
-              "p50_ms": 35.29720000369707,
-              "p95_ms": 40.70610000053421,
-              "fps": 25.32239529472691
+              "mean_ms": 570.1917759322619,
+              "p50_ms": 565.2064000023529,
+              "p95_ms": 628.8136999937706,
+              "fps": 1.75379590202788
             },
             "count_ms": {
               "frames": 590,
-              "mean_ms": 0.08874372857863526,
-              "p50_ms": 0.08610000077169389,
-              "p95_ms": 0.11980000272160396,
-              "fps": 11268.401903058493
+              "mean_ms": 0.12054016953728841,
+              "p50_ms": 0.11189999349880964,
+              "p95_ms": 0.19320000137668103,
+              "fps": 8295.989659203655
             },
             "pipeline_ms": {
               "frames": 590,
-              "mean_ms": 39.57947864370091,
-              "p50_ms": 35.383999995246995,
-              "p95_ms": 40.7848999966518,
-              "fps": 25.265618301901267
+              "mean_ms": 570.3123161017992,
+              "p50_ms": 565.3572000010172,
+              "p95_ms": 628.9339999930235,
+              "fps": 1.753425222929085
             },
             "overlay_ms": {
               "frames": 590,
-              "mean_ms": 5.611131355988742,
-              "p50_ms": 5.5114999995566905,
-              "p95_ms": 6.673600000794977,
-              "fps": 178.21717877495476
+              "mean_ms": 5.986942203347453,
+              "p50_ms": 5.836600001202896,
+              "p95_ms": 7.814900003722869,
+              "fps": 167.03017434189934
             },
             "total_ms": {
               "frames": 590,
-              "mean_ms": 47.85698830472923,
-              "p50_ms": 43.61999998945976,
-              "p95_ms": 49.528599993209355,
-              "fps": 20.89558986939385
+              "mean_ms": 578.7075601699684,
+              "p50_ms": 573.7604000023566,
+              "p95_ms": 637.8402999835089,
+              "fps": 1.7279884847301747
             }
           },
-          "model_load_s": 5.3343,
+          "model_load_s": 2.2174,
           "frames_processed": 600
         },
         "environment": {
@@ -555,9 +555,9 @@
       },
       "highway_bridge_traffic": {
         "frames_processed": 600,
-        "model": "yolov8n.pt",
-        "imgsz": 640,
-        "conf": 0.25,
+        "model": "yolo11m.pt",
+        "imgsz": 1280,
+        "conf": 0.3,
         "iou": 0.7,
         "speed": {
           "frames_total": 600,
@@ -566,48 +566,48 @@
           "stages": {
             "decode_ms": {
               "frames": 590,
-              "mean_ms": 2.292820169643195,
-              "p50_ms": 2.203600000939332,
-              "p95_ms": 3.129500000795815,
-              "fps": 436.14410464455153
+              "mean_ms": 2.414374237300994,
+              "p50_ms": 2.2658000088995323,
+              "p95_ms": 3.4407000057399273,
+              "fps": 414.1859967483295
             },
             "track_ms": {
               "frames": 590,
-              "mean_ms": 34.929664237242214,
-              "p50_ms": 34.65739999955986,
-              "p95_ms": 39.852000001701526,
-              "fps": 28.628961137673752
+              "mean_ms": 574.7943869492748,
+              "p50_ms": 569.1305000073044,
+              "p95_ms": 634.8108999955002,
+              "fps": 1.7397525492681079
             },
             "count_ms": {
               "frames": 590,
-              "mean_ms": 0.07052237294482115,
-              "p50_ms": 0.06439999560825527,
-              "p95_ms": 0.10649999603629112,
-              "fps": 14179.897219034736
+              "mean_ms": 0.08296101655953138,
+              "p50_ms": 0.07520000508520752,
+              "p95_ms": 0.13050000416114926,
+              "fps": 12053.854225404983
             },
             "pipeline_ms": {
               "frames": 590,
-              "mean_ms": 35.000186610187036,
-              "p50_ms": 34.727200007182546,
-              "p95_ms": 39.920499999425374,
-              "fps": 28.571276237394212
+              "mean_ms": 574.8773479658342,
+              "p50_ms": 569.2075000115437,
+              "p95_ms": 634.9114000040572,
+              "fps": 1.7395014841660301
             },
             "overlay_ms": {
               "frames": 590,
-              "mean_ms": 4.387485084651232,
-              "p50_ms": 4.224999996949919,
-              "p95_ms": 5.656499997712672,
-              "fps": 227.92100273988547
+              "mean_ms": 4.831776101565406,
+              "p50_ms": 4.655900003854185,
+              "p95_ms": 6.293400001595728,
+              "fps": 206.96323235590705
             },
             "total_ms": {
               "frames": 590,
-              "mean_ms": 41.68049186448146,
-              "p50_ms": 41.48269999859622,
-              "p95_ms": 46.86039999796776,
-              "fps": 23.992039327447625
+              "mean_ms": 582.1234983047007,
+              "p50_ms": 576.0472999827471,
+              "p95_ms": 643.601400020998,
+              "fps": 1.71784853714421
             }
           },
-          "model_load_s": 2.0565,
+          "model_load_s": 2.587,
           "frames_processed": 600
         },
         "environment": {
@@ -630,9 +630,9 @@
       },
       "crosswalk_red_car": {
         "frames_processed": 600,
-        "model": "yolov8n.pt",
-        "imgsz": 640,
-        "conf": 0.25,
+        "model": "yolo11m.pt",
+        "imgsz": 1280,
+        "conf": 0.3,
         "iou": 0.7,
         "speed": {
           "frames_total": 600,
@@ -641,48 +641,48 @@
           "stages": {
             "decode_ms": {
               "frames": 590,
-              "mean_ms": 2.2936833899081446,
-              "p50_ms": 2.13199999416247,
-              "p95_ms": 3.4680000026128255,
-              "fps": 435.9799632328711
+              "mean_ms": 2.258718814020108,
+              "p50_ms": 2.1336999925551936,
+              "p95_ms": 3.150799995637499,
+              "fps": 442.7288575244043
             },
             "track_ms": {
               "frames": 590,
-              "mean_ms": 35.48805050850822,
-              "p50_ms": 35.07689999969443,
-              "p95_ms": 40.522700001019984,
-              "fps": 28.17849911930922
+              "mean_ms": 530.7397728811524,
+              "p50_ms": 525.7698999921558,
+              "p95_ms": 585.8387999905972,
+              "fps": 1.8841625427305753
             },
             "count_ms": {
               "frames": 590,
-              "mean_ms": 0.0898518643965471,
-              "p50_ms": 0.08230000094044954,
-              "p95_ms": 0.1362999973935075,
-              "fps": 11129.429608568353
+              "mean_ms": 0.11062542348014885,
+              "p50_ms": 0.10320000001229346,
+              "p95_ms": 0.1652000064495951,
+              "fps": 9039.513418716491
             },
             "pipeline_ms": {
               "frames": 590,
-              "mean_ms": 35.57790237290477,
-              "p50_ms": 35.16739999759011,
-              "p95_ms": 40.60200000094483,
-              "fps": 28.107334421198896
+              "mean_ms": 530.8503983046324,
+              "p50_ms": 525.8760999859078,
+              "p95_ms": 585.9533999901032,
+              "fps": 1.8837698967424388
             },
             "overlay_ms": {
               "frames": 590,
-              "mean_ms": 4.876414237342187,
-              "p50_ms": 4.647199995815754,
-              "p95_ms": 6.520000002637971,
-              "fps": 205.0687147007089
+              "mean_ms": 5.250807288122537,
+              "p50_ms": 5.116799991810694,
+              "p95_ms": 6.468400009907782,
+              "fps": 190.44690561430926
             },
             "total_ms": {
               "frames": 590,
-              "mean_ms": 42.7480000001551,
-              "p50_ms": 42.36519999540178,
-              "p95_ms": 48.741300000983756,
-              "fps": 23.392907270430705
+              "mean_ms": 538.3599244067751,
+              "p50_ms": 533.6714000004577,
+              "p95_ms": 593.7579999881564,
+              "fps": 1.857493388093312
             }
           },
-          "model_load_s": 2.016,
+          "model_load_s": 2.3094,
           "frames_processed": 600
         },
         "environment": {
@@ -714,45 +714,45 @@
       "stages": {
         "decode_ms": {
           "frames": 1770,
-          "mean_ms": 2.4176272881355936,
-          "p50_ms": 2.3162,
-          "p95_ms": 3.5394,
-          "fps": 413.62868664969943
+          "mean_ms": 2.3604649717514126,
+          "p50_ms": 2.2222,
+          "p95_ms": 3.3441,
+          "fps": 423.64534613619884
         },
         "track_ms": {
           "frames": 1770,
-          "mean_ms": 36.63614988700565,
-          "p50_ms": 34.9943,
-          "p95_ms": 40.433,
-          "fps": 27.29544461097116
+          "mean_ms": 558.5753119209039,
+          "p50_ms": 556.5966,
+          "p95_ms": 623.1774,
+          "fps": 1.7902688834582852
         },
         "count_ms": {
           "frames": 1770,
-          "mean_ms": 0.08303932203389831,
-          "p50_ms": 0.0793,
-          "p95_ms": 0.1226,
-          "fps": 12042.487528881558
+          "mean_ms": 0.10470887005649718,
+          "p50_ms": 0.0979,
+          "p95_ms": 0.1669,
+          "fps": 9550.289287435111
         },
         "pipeline_ms": {
           "frames": 1770,
-          "mean_ms": 36.71918920903955,
-          "p50_ms": 35.0567,
-          "p95_ms": 40.5245,
-          "fps": 27.2337167987854
+          "mean_ms": 558.6800207909604,
+          "p50_ms": 556.7187,
+          "p95_ms": 623.2873,
+          "fps": 1.7899333478656236
         },
         "overlay_ms": {
           "frames": 1770,
-          "mean_ms": 4.958343559322033,
-          "p50_ms": 4.8848,
-          "p95_ms": 6.4487,
-          "fps": 201.68025632671822
+          "mean_ms": 5.356508531073446,
+          "p50_ms": 5.2174,
+          "p95_ms": 7.0915,
+          "fps": 186.6887720235927
         },
         "total_ms": {
           "frames": 1770,
-          "mean_ms": 44.09516005649718,
-          "p50_ms": 42.4691,
-          "p95_ms": 48.7535,
-          "fps": 22.678225880544357
+          "mean_ms": 566.3969942937853,
+          "p50_ms": 564.2434,
+          "p95_ms": 632.5669,
+          "fps": 1.7655460923602793
         }
       }
     },
@@ -774,7 +774,7 @@
       "torch_device": "cpu"
     },
     "models": [
-      "yolov8n.pt"
+      "yolo11m.pt"
     ]
   },
   "vlm": {

@@ -12,7 +12,7 @@ Smart Video Counter is two offline pipelines that share a manifest and JSON arti
    svc count <video>                            svc sample
       │                                             │  every 2 s -> data/frames/<id>/*.jpg + samples.json
       ▼                                             ▼
-   YOLOv8 + ByteTrack                         Qwen2.5-VL-3B-Instruct (local, offline)
+   YOLO11m + ByteTrack                        Qwen2.5-VL-3B-Instruct (local, offline)
       │  detections + persistent IDs                │  one strict-JSON call per frame (+1 repair retry)
       ▼                                             ▼
    LineCounter state machine                  parser.py: clamp/normalize/drop invalid

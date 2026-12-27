@@ -3,90 +3,27 @@
   "sample_id": "pedestrians_summer_street__f000000",
   "video_id": "pedestrians_summer_street",
   "frame_index": 0,
-  "reviewer": "svc-ai-assisted",
-  "reviewed_at": "2026-12-26T21:23:57.241625Z",
-  "status": "corrected",
-  "review_seconds": 0.0,
+  "reviewer": "reviewer",
+  "reviewed_at": "2026-12-26T22:22:41.314853Z",
+  "status": "accepted",
+  "review_seconds": 17.99,
   "objects": [
-    {
-      "label": "car",
-      "bbox": [
-        0.6705,
-        0.5089,
-        1.0,
-        0.9977
-      ]
-    },
-    {
-      "label": "person",
-      "bbox": [
-        0.0205,
-        0.4963,
-        0.0759,
-        0.8107
-      ]
-    },
-    {
-      "label": "person",
-      "bbox": [
-        0.2502,
-        0.4642,
-        0.3014,
-        0.7746
-      ]
-    },
-    {
-      "label": "car",
-      "bbox": [
-        0.0637,
-        0.4974,
-        0.1255,
-        0.5978
-      ]
-    },
-    {
-      "label": "person",
-      "bbox": [
-        0.1257,
-        0.4866,
-        0.1881,
-        0.8091
-      ]
-    },
-    {
-      "label": "person",
-      "bbox": [
-        0.168,
-        0.4862,
-        0.2568,
-        0.8072
-      ]
-    },
     {
       "label": "person",
       "bbox": [
         0.0,
-        0.47,
-        0.0428,
-        0.7712
+        0.227,
+        0.304,
+        0.408
       ]
     },
     {
       "label": "car",
       "bbox": [
-        0.5733,
-        0.4539,
-        0.689,
-        0.5325
-      ]
-    },
-    {
-      "label": "person",
-      "bbox": [
-        0.8669,
-        0.4489,
-        0.8923,
-        0.5207
+        0.622,
+        0.254,
+        0.924,
+        0.504
       ]
     }
   ]

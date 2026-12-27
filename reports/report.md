@@ -1,6 +1,6 @@
 # Smart Video Counter — Evaluation Report
 
-Generated at `2026-12-26T21:26:15.375820+00:00` from persisted artifacts.
+Generated at `2026-12-27T14:20:01.102424+00:00` from persisted artifacts.
 
 ## Dataset
 
@@ -19,10 +19,10 @@ Generated at `2026-12-26T21:26:15.375820+00:00` from persisted artifacts.
 | --- | --- | --- |
 | Counting WAPE | 0.211 | 5 (clip, class) pairs; lower is better |
 | Counting MAE | 0.80 | mean absolute count error per (clip, class) |
-| Counting exact match | 0.800 | fraction of (clip, class) pairs with zero total error |
-| Annotation F1@0.5 | 0.000 | 3 evaluated frames |
-| Pre-label acceptance | 0.000 | accepted / non-skipped reviewed frames |
-| YOLOv8 + ByteTrack + count | 36.72 ms/frame (27.2 FPS) | steady-state, overlay/model load excluded; hardware in Speed section |
+| Counting exact match | 0.600 | fraction of (clip, class) pairs with zero total error |
+| Annotation F1@0.5 | 0.650 | 3 evaluated frames |
+| Pre-label acceptance | 0.667 | accepted / non-skipped reviewed frames |
+| YOLO + ByteTrack + count | 558.68 ms/frame (1.8 FPS) | steady-state, overlay/model load excluded; hardware in Speed section |
 
 ## Counting error
 
@@ -30,8 +30,8 @@ Generated at `2026-12-26T21:26:15.375820+00:00` from persisted artifacts.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `crosswalk_red_car` | main | person | 0 | 0 | 0 | 0 | 0 | 0 | +0 | 0 | n/a | yes |
 | `crosswalk_red_car` | main | car | 2 | 0 | 2 | 2 | 0 | 2 | +0 | 0 | 0.000 | yes |
-| `highway_bridge_traffic` | main | car | 6 | 4 | 10 | 6 | 4 | 10 | +0 | 0 | 0.000 | yes |
-| `pedestrians_summer_street` | main | person | 7 | 0 | 7 | 3 | 0 | 3 | -4 | 4 | 0.571 | no |
+| `highway_bridge_traffic` | main | car | 6 | 4 | 10 | 6 | 5 | 11 | +1 | 1 | 0.100 | no |
+| `pedestrians_summer_street` | main | person | 7 | 0 | 7 | 4 | 0 | 4 | -3 | 3 | 0.429 | no |
 | `pedestrians_summer_street` | main | car | 0 | 0 | 0 | 0 | 0 | 0 | +0 | 0 | n/a | yes |
 
 
@@ -45,33 +45,33 @@ Definitions: signed error = pred_total - gt_total; relative error = |error| / gt
 
 | Class | GT boxes | Pred boxes | TP | FP | FN | Precision | Recall | F1 | Mean IoU (matched) | Count MAE/frame |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| person | 15 | 1 | 0 | 1 | 15 | 0.000 | 0.000 | 0.000 | n/a | 4.67 |
-| car | 18 | 12 | 0 | 12 | 18 | 0.000 | 0.000 | 0.000 | n/a | 2.67 |
-| **micro overall** | 33 | 13 | 0 | 13 | 33 | 0.000 | 0.000 | 0.000 | n/a | 7.33 |
+| person | 10 | 1 | 1 | 0 | 9 | 1.000 | 0.100 | 0.182 | 1.000 | 3.00 |
+| car | 17 | 12 | 12 | 0 | 5 | 1.000 | 0.706 | 0.828 | 1.000 | 1.67 |
+| **micro overall** | 27 | 13 | 13 | 0 | 14 | 1.000 | 0.481 | 0.650 | 1.000 | 4.67 |
 
 
 ### Human effort
 
 | Measure | Value |
 | --- | --- |
-| Accepted frames | 0 |
-| Corrected frames | 3 |
+| Accepted frames | 2 |
+| Corrected frames | 1 |
 | Skipped frames | 0 |
-| Acceptance rate (non-skipped) | 0.000 |
-| Correction rate (non-skipped) | 1.000 |
-| Median review seconds / frame | 0.00 |
-| Mean review seconds / frame | 0.00 |
+| Acceptance rate (non-skipped) | 0.667 |
+| Correction rate (non-skipped) | 0.333 |
+| Median review seconds / frame | 3.87 |
+| Mean review seconds / frame | 7.29 |
 
 ## Speed
 
 | Stage | Frames | Mean ms | p50 ms | p95 ms | FPS (1000/mean) |
 | --- | --- | --- | --- | --- | --- |
-| decode_ms | 1770 | 2.418 | 2.316 | 3.539 | 413.6 |
-| track_ms | 1770 | 36.636 | 34.994 | 40.433 | 27.3 |
-| count_ms | 1770 | 0.083 | 0.079 | 0.123 | 12042.5 |
-| pipeline_ms | 1770 | 36.719 | 35.057 | 40.525 | 27.2 |
-| overlay_ms | 1770 | 4.958 | 4.885 | 6.449 | 201.7 |
-| total_ms | 1770 | 44.095 | 42.469 | 48.754 | 22.7 |
+| decode_ms | 1770 | 2.360 | 2.222 | 3.344 | 423.6 |
+| track_ms | 1770 | 558.575 | 556.597 | 623.177 | 1.8 |
+| count_ms | 1770 | 0.105 | 0.098 | 0.167 | 9550.3 |
+| pipeline_ms | 1770 | 558.680 | 556.719 | 623.287 | 1.8 |
+| overlay_ms | 1770 | 5.357 | 5.217 | 7.091 | 186.7 |
+| total_ms | 1770 | 566.397 | 564.243 | 632.567 | 1.8 |
 
 
 Headline stage is `pipeline_ms` = inference + ByteTrack + line counting, excluding model load/download and overlay encoding. `total_ms` adds video decode and overlay rendering/encoding. Warm-up frames reported in each clip's `counts.json` are excluded.
@@ -87,7 +87,7 @@ Headline stage is `pipeline_ms` = inference + ByteTrack + line counting, excludi
 | CUDA | n/a |
 | Torch device (counting) | cpu |
 | Packages | torch 2.16.0, ultralytics 8.4.258, opencv-python 5.1.0.95, numpy 2.5.5, transformers 5.27.1, streamlit 1.69.0 |
-| Models | yolov8n.pt |
+| Models | yolo11m.pt |
 
 ### VLM pre-labeling latency (offline, not video FPS)
 
