@@ -1,0 +1,11 @@
+.venv/
+.git/
+models/
+data/raw/
+data/frames/
+data/outputs/
+data/prelabels/
+data/reviewed/
+data/ground_truth/
+__pycache__/
+*.pyc

@@ -308,6 +308,24 @@ The pedestrian crowd count (7 IN) carries an uncertainty of ±1 due to occlusion
 
 ---
 
+## Static results page (Vercel)
+
+The interactive Streamlit app needs a long-lived Python process (WebSockets), model weights and
+file-backed GT, so it cannot run on Vercel's serverless functions. The **published results** are
+therefore served as a pure static site from [`web/`](web/), configured by [`vercel.json`](vercel.json)
+(`outputDirectory: web`, no build command, no Python at runtime):
+
+- Connect the GitHub repository to Vercel (Framework: *Other*, Root Directory: `/`) — or run
+  `vercel` locally. The page renders `reports/metrics.json`, the three figures, the demo video,
+  Pexels attributions and provenance disclosures from committed assets under `web/`.
+- After `svc evaluate`, refresh the static artifacts with
+  `.venv/Scripts/python.exe scripts/build_web.py` (stdlib-only sync from `reports/` and `demo/`)
+  and commit the updated `web/` folder.
+- The demo video in `web/assets/demo.mp4` is explicitly labelled as recorded with the earlier
+  YOLOv8n run; all numbers on the page come from the current YOLO11m report.
+
+---
+
 ## Project structure
 
 ```text
@@ -330,6 +348,9 @@ SmartVideoCounter/
 ├─ reports/                 # metrics.json, report.md, figures/, timings.csv
 ├─ demo/                    # demo.mp4, storyboard.md
 ├─ docs/                    # PROJECT_PLAN.md, architecture.md, assets/
+├─ web/                     # static Vercel results page (index.html, app.js, data.js, assets/)
+├─ scripts/build_web.py     # stdlib sync of published artifacts into web/
+├─ vercel.json              # static deployment config (outputDirectory: web)
 └─ tests/                   # unit/ + integration/
 ```
 

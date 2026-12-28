@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Video Counter — Published Results</title>
+  <meta name="description" content="Automatic YOLO11m + ByteTrack line-crossing counting, Qwen-VL pre-label review and honest metrics on counting error, annotation quality and per-frame speed.">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./data.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top">Smart Video Counter</a>
+    <nav aria-label="Sections">
+      <a href="#demo">Demo</a>
+      <a href="#results">Metrics</a>
+      <a href="#figures">Figures</a>
+      <a href="#dataset">Dataset</a>
+      <a href="#provenance">Provenance</a>
+      <a class="github" href="https://github.com/akmeonuzraa/smart-video-counter" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <p class="eyebrow">Published benchmark · AGPL-3.0-only</p>
+      <h1>Count once per track.<br>Measure every frame.</h1>
+      <p class="lead">
+        Automatic <strong>YOLO11m + ByteTrack</strong> line-crossing counting without double counting,
+        <strong>Qwen2.5-VL</strong> pre-label review in Streamlit, and honest metrics on counting error,
+        annotation quality and per-frame latency.
+      </p>
+      <div class="badges">
+        <span>YOLO11m · imgsz 1280 · conf 0.3</span>
+        <span>Qwen/Qwen2.5-VL-3B-Instruct</span>
+        <span>3 clips · 1280×720 · 30 fps</span>
+        <span>CPU-only fp32 benchmark</span>
+      </div>
+      <div class="actions">
+        <a class="button primary" href="#demo">Watch the demo</a>
+        <a class="button" href="./assets/report.md">Full report (Markdown)</a>
+        <a class="button" href="https://github.com/akmeonuzraa/smart-video-counter" target="_blank" rel="noopener">Source &amp; README ↗</a>
+      </div>
+      <p class="generated" id="generated-at"></p>
+    </section>
+
+    <section id="demo" class="section">
+      <h2>Demo video</h2>
+      <div class="video-wrap">
+        <video controls preload="metadata" poster="./assets/demo_poster.jpg" width="1280" height="720">
+          <source src="./assets/demo.mp4" type="video/mp4">
+          Your browser does not support HTML5 video.
+          <a href="./assets/demo.mp4">Download the MP4</a>.
+        </video>
+      </div>
+      <p class="notice">
+        <strong>Provenance note:</strong> this 67 s demo was recorded with an earlier YOLOv8n
+        detector run (36.72 ms/frame, F1@0.5 0.000). All numbers on this page come from the
+        <strong>current published YOLO11m evaluation</strong> in <code>reports/report.md</code>.
+        See the <a href="./assets/storyboard.md">demo storyboard</a> for the shot list.
+      </p>
+    </section>
+
+    <section id="results" class="section">
+      <h2>Results at a glance</h2>
+      <div class="kpis" id="kpis"></div>
+
+      <div class="card">
+        <h3>Counting error <small>primary line · <code>unique</code> mode · one event per (track_id, line_id)</small></h3>
+        <div class="table-scroll"><table id="counting-table"></table></div>
+        <p class="footnote">
+          Signed error = predicted total − GT total; relative error = |error| / GT total (n/a when GT = 0).
+          MAE = mean |error| over (clip, class) pairs; WAPE = sum |error| / sum GT total.
+        </p>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Annotation quality <small>Qwen-VL pre-labels vs reviewed GT · IoU ≥ 0.5</small></h3>
+          <div class="table-scroll"><table id="annotation-table"></table></div>
+          <div id="effort-list" class="kv"></div>
+        </div>
+        <div class="card">
+          <h3>Speed <small>steady-state, warm-up excluded · CPU-only</small></h3>
+          <div class="table-scroll"><table id="speed-table"></table></div>
+          <p class="footnote" id="speed-note"></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Environment &amp; VLM pre-labeling latency <small>offline, not video FPS</small></h3>
+        <div id="env-list" class="kv"></div>
+        <div class="table-scroll"><table id="vlm-table"></table></div>
+      </div>
+    </section>
+
+    <section id="figures" class="section">
+      <h2>Figures</h2>
+      <div class="figures">
+        <figure>
+          <a href="./assets/counting_error.png" target="_blank" rel="noopener">
+            <img src="./assets/counting_error.png" alt="Counting error per clip and class" loading="lazy">
+          </a>
+          <figcaption>Counting error per clip and class (<a href="./assets/counting_error.png">full size</a>)</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/annotation_quality.png" target="_blank" rel="noopener">
+            <img src="./assets/annotation_quality.png" alt="Annotation quality per class" loading="lazy">
+          </a>
+          <figcaption>Annotation quality per class (<a href="./assets/annotation_quality.png">full size</a>)</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/latency_histogram.png" target="_blank" rel="noopener">
+            <img src="./assets/latency_histogram.png" alt="Per-frame latency histogram" loading="lazy">
+          </a>
+          <figcaption>Per-frame latency histogram (<a href="./assets/latency_histogram.png">full size</a>)</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="dataset" class="section">
+      <h2>Dataset &amp; attributions</h2>
+      <p>
+        Three 20 s Pexels clips (first 20 seconds), mirrored in the
+        <code>sample-videos</code> release of
+        <a href="https://github.com/aparsoft/yolo-streamlit-detection-tracking" target="_blank" rel="noopener">aparsoft/yolo-streamlit-detection-tracking</a>.
+        Pexels licence: free to use, modify and redistribute.
+      </p>
+      <div class="table-scroll"><table id="dataset-table"></table></div>
+    </section>
+
+    <section id="provenance" class="section">
+      <h2>Provenance &amp; limitations</h2>
+      <ul class="limits">
+        <li>All count GT and reviewed box GT in this repository is <strong>AI-assisted</strong>
+          (<code>svc-ai-assisted</code>) or generic <code>reviewer</code>; it is <strong>not</strong>
+          verified by a named human reviewer (Kenza).</li>
+        <li>Qwen2.5-VL pre-labeling was CPU-only fp32 and bounded to <strong>1 sampled frame per clip
+          (3 of 30)</strong> because inference took 2–22 minutes per frame; 1 of 3 responses had parse
+          problems. Raw pre-labels are immutable and committed under <code>data/prelabels/</code>.</li>
+        <li>The benchmark is small and curated; per-clip numbers are shown alongside averages.
+          Recorded <code>review_seconds</code> reflect the assisted review pass, not human annotation time.</li>
+        <li>Counting uses the primary line and <code>unique</code> mode; long occlusions can cause
+          ByteTrack ID switches and double counts. Residual errors: pedestrian crowd under-count (−3)
+          and one false highway OUT (+1).</li>
+        <li>The interactive Streamlit app (automatic YOLO detection on every sampled frame, immutable
+          VLM provenance, prediction-free count-GT preview) runs locally from the GitHub repository;
+          this page is a static publication of its results.</li>
+      </ul>
+      <h3>Run locally</h3>
+      <pre><code>uv sync --extra count --extra annotate --extra validate --extra eval
+.venv/Scripts/python.exe -m svc count
+.venv/Scripts/python.exe -m svc preview
+.venv/Scripts/python.exe -m svc evaluate
+.venv/Scripts/python.exe -m svc ui</code></pre>
+    </section>
+  </main>
+
+  <footer>
+    <span>Smart Video Counter · AGPL-3.0-only · static results page generated by
+      <code>scripts/build_web.py</code></span>
+    <a href="https://github.com/akmeonuzraa/smart-video-counter" target="_blank" rel="noopener">GitHub ↗</a>
+  </footer>
+</body>
+</html>
