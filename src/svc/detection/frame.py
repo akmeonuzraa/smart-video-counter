@@ -1,4 +1,4 @@
-"""Single-image detection used by the Reload button of the validation app."""
+"""Single-image automatic detection used by the validation app preview."""
 
 from __future__ import annotations
 

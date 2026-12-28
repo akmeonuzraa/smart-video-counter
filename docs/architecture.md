@@ -73,18 +73,26 @@ Smart Video Counter is two offline pipelines that share a manifest and JSON arti
 - `src/svc/validation/store.py` owns paths and atomic JSON I/O:
   `prelabels/<id>/<frame>.json` (read-only in the UI), `reviewed/<id>/<frame>.json`,
   `ground_truth/counts/<id>.json`, `gt_preview/<id>_line.mp4`.
-- `src/svc/validation/service.py` implements the business rules: accept only when boxes equal the
-  pre-label, save corrections otherwise, skip frames (excluded from GT), timers, progress, count-GT
-  validation against the manifest's classes/lines, and on-demand prediction-free preview rendering.
+- `src/svc/validation/service.py` implements the business rules: accept only when a VLM pre-label
+  exists and boxes equal it, save corrections otherwise (also for samples without a pre-label),
+  skip frames (excluded from GT), timers, progress over all sampled frames, count-GT validation
+  against the manifest's classes/lines, and on-demand prediction-free preview rendering.
 - `src/svc/validation/box_editor/index.html` is a zero-dependency canvas component (drag, resize,
   draw, relabel, delete). A `nonce` (sample + reset counter) prevents stale callbacks from a
   previous sample overwriting the current one; Python rejects payloads with mismatched nonces.
-- `src/svc/validation/streamlit_app.py` has two tabs:
-  - **Frame labels**: whole-frame review with VLM provenance, raw response, reset-to-prelabel,
-    accept/correct/skip, review-time capture, next-unreviewed navigation.
+- `src/svc/validation/streamlit_app.py` has three tabs:
+  - **Frame labels**: opens every sample in `samples.json` and automatically runs
+    `src/svc/detection/frame.py:detect_frame()` (configured YOLO11m, clip classes) to pre-fill the
+    editor with `person`/`car` boxes, cached per frame and re-runnable via *Reload*. No manual box
+    selection is needed to preview automatic detections. Immutable VLM provenance and raw response
+    are displayed separately; *Show reference boxes* switches the editor back to the pre-label or
+    saved review. Accept/correct/skip, review-time capture and next-unreviewed navigation remain
+    explicit so GT is never written automatically.
   - **Count ground truth**: line-only preview (no boxes/counters), per-class IN/OUT inputs,
     notes, and a *reveal prediction* button. Saving always writes the numbers the reviewer entered;
     the model's prediction is only displayed for comparison.
+  - **Detected video**: runs `count_video()` across the whole clip and shows `detected.json` totals
+    plus the `overlay.mp4` with boxes, track IDs, line and live/total counts.
 
 ## Evaluation
 

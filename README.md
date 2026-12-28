@@ -158,10 +158,10 @@ Streamlit is a pure review UI — it never loads YOLO or Qwen-VL and never perfo
 | Layer | Modules | Responsibility |
 |---|---|---|
 | Config & contracts | `src/svc/config.py`, `schemas.py`, `cli.py`, `video.py`, `configs/` | Typed Pydantic settings/manifest, normalized geometry schemas, Typer CLI, video metadata; tracker hyperparameters in `configs/bytetrack.yaml`. |
-| Detection & tracking | `src/svc/detection/base.py`, `yolo_bytetrack.py`, `frame.py` | Ultralytics YOLO wrapper with `model.track(..., persist=True)`, class filtering, per-clip tracker reset, plus single-frame detection for the Streamlit reload action. |
+| Detection & tracking | `src/svc/detection/base.py`, `yolo_bytetrack.py`, `frame.py` | Ultralytics YOLO wrapper with `model.track(..., persist=True)`, class filtering, per-clip tracker reset, plus single-frame detection that automatically pre-fills the Streamlit editor. |
 | Line counting | `src/svc/counting/geometry.py`, `line_counter.py`, `pipeline.py`, `viz/overlay.py` | ML-free state machine, crossing interpolation, `unique`/`events` modes, per-frame timing ledger, whole-video `detected.json` totals, H.264 overlay with boxes, track IDs, line, live crossing counts and predicted totals. |
 | Annotation | `src/svc/annotate/sampler.py`, `vlm_labeler.py`, `prompts.py`, `parser.py` | Deterministic frame sampling; lazy local Qwen2.5-VL load (greedy, fixed seed, CUDA bf16/fp16 or 4-bit, CPU fp32); tolerant JSON/coordinate parsing; latency and model provenance. |
-| Validation UI | `src/svc/validation/store.py`, `service.py`, `streamlit_app.py`, `box_editor/index.html` | Atomic JSON I/O, review decisions and timers, zero-dependency canvas box editor with callback nonce, detection-backed Reload, a Detected video tab, prediction-free GT preview rendering, count-GT protocol enforcement. |
+| Validation UI | `src/svc/validation/store.py`, `service.py`, `streamlit_app.py`, `box_editor/index.html` | Atomic JSON I/O, review decisions and timers, zero-dependency canvas box editor with callback nonce, automatic per-frame YOLO pre-fill (cached, no manual selection), a Detected video tab, prediction-free GT preview rendering, count-GT protocol enforcement. |
 | Evaluation | `src/svc/evaluation/counting_metrics.py`, `matching.py`, `annotation_metrics.py`, `speed.py`, `report.py` | Count MAE/WAPE and direction accuracy; class-aware Hungarian matching at IoU ≥ 0.5; P/R/F1 and review-effort stats; latency quantiles and environment capture; markdown/figure/timings output. |
 
 ### Counting pipeline
@@ -195,6 +195,14 @@ a left→right line. All persisted geometry is normalized to `[0, 1]`.
 
 Full module contracts, provenance details and the box-GT rubric are in
 [`docs/architecture.md`](docs/architecture.md).
+
+### What each preview does (no manual box selection)
+
+| Preview | Exact behaviour |
+|---|---|
+| **Frame labels tab** (`svc ui`) | Opens every deterministic sample in `data/frames/<clip>/samples.json` (10 per clip, 30 total). On opening a frame it **automatically** runs `detect_frame()` — the configured YOLO11m (`imgsz 1280`, `conf 0.3`, `iou 0.7`) filtered to the clip's `person`/`car` classes — and pre-fills the canvas editor with the detected boxes. Results are cached per frame in the session; **Reload** re-runs detection. No manual box picking is needed to see automatic analysis. Immutable Qwen-VL pre-labels (when present) are shown separately in *Provenance*, and *Show reference boxes* switches the editor back to them. Writing `data/reviewed/` still requires an explicit Accept / Save / Skip click, so no GT is silently fabricated. |
+| **Count ground truth tab** (`svc preview`) | Plays `data/outputs/gt_preview/<clip>_line.mp4`, rendered by `ensure_gt_preview()` with `tracked=[]` and `counts={}`: **only the counting line and IN/OUT labels**, no boxes, counters, or predictions. The reviewer enters per-class IN/OUT counts first; *Reveal prediction* shows the model's counts only afterwards, preventing anchoring. |
+| **Detected video tab** | Clicking *Detect and count this video* runs `count_video()` over every frame (YOLO11m + ByteTrack + `LineCounter` + hysteresis) and displays `detected.json` totals and `overlay.mp4` with boxes, track IDs, line and live/total counts. |
 
 ---
 

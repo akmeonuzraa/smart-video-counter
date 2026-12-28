@@ -98,6 +98,17 @@ def discovered_prelabel_video_ids(data_dir: str | Path) -> list[str]:
     return sorted(child.name for child in root.iterdir() if child.is_dir())
 
 
+def discovered_sample_video_ids(data_dir: str | Path) -> list[str]:
+    root = Path(data_dir) / "frames"
+    if not root.is_dir():
+        return []
+    return sorted(
+        child.name
+        for child in root.iterdir()
+        if child.is_dir() and (child / "samples.json").is_file()
+    )
+
+
 # ---------------------------------------------------------------------------
 # Reviewed labels (annotation ground truth)
 # ---------------------------------------------------------------------------

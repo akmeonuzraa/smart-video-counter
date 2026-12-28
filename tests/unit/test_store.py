@@ -133,6 +133,36 @@ def test_review_service_accept_correct_skip_and_raw_immutability(
         service.save_skip(data_dir, pre, reviewer="tester", review_seconds=-1.0)
 
 
+def test_review_from_sample_without_prelabel_cannot_be_accepted(tmp_path: Path) -> None:
+    from svc.schemas import SampledFrame
+
+    data_dir = tmp_path / "data"
+    sample = SampledFrame(
+        sample_id="clip_a__f000060",
+        video_id="clip_a",
+        frame_index=60,
+        timestamp_s=2.0,
+        image="data/frames/clip_a/000060.jpg",
+        frame_size=(1280, 720),
+    )
+    boxes = [_obj("person", (0.1, 0.1, 0.3, 0.5))]
+    with pytest.raises(ValueError, match="pre-label"):
+        service.save_review(
+            data_dir,
+            sample,
+            objects=boxes,
+            reviewer="tester",
+            status=ReviewStatus.ACCEPTED,
+            review_seconds=1.0,
+        )
+    saved = service.save_review_decision(
+        data_dir, sample, objects=boxes, reviewer="tester", review_seconds=4.0
+    )
+    assert saved.status is ReviewStatus.CORRECTED
+    progress = service.review_progress(data_dir, "clip_a", frames=[sample])
+    assert (progress.total, progress.corrected, progress.pending) == (1, 1, 0)
+
+
 def test_review_progress_counts_statuses(tmp_path: Path) -> None:
     from svc.schemas import ReviewedFrame
 

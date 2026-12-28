@@ -17,6 +17,7 @@ from svc.schemas import (
     PrelabelFrame,
     ReviewedFrame,
     ReviewStatus,
+    SampledFrame,
     VideoManifestEntry,
 )
 from svc.validation import store
@@ -95,19 +96,21 @@ class ReviewProgress:
 
 
 def review_progress(
-    data_dir: str | Path, video_id: str, prelabels: Sequence[PrelabelFrame] | None = None
+    data_dir: str | Path,
+    video_id: str,
+    frames: Sequence[SampledFrame | PrelabelFrame] | None = None,
 ) -> ReviewProgress:
-    frames = list(prelabels) if prelabels is not None else store.list_prelabels(data_dir, video_id)
+    sample_frames = list(frames) if frames is not None else store.list_prelabels(data_dir, video_id)
     reviewed = {frame.frame_index: frame for frame in store.list_reviewed(data_dir, video_id)}
     accepted = corrected = skipped = 0
     pending_frames: list[int] = []
     reviewed_frames: list[int] = []
-    for prelabel in frames:
-        review = reviewed.get(prelabel.frame_index)
+    for sample in sample_frames:
+        review = reviewed.get(sample.frame_index)
         if review is None:
-            pending_frames.append(prelabel.frame_index)
+            pending_frames.append(sample.frame_index)
             continue
-        reviewed_frames.append(prelabel.frame_index)
+        reviewed_frames.append(sample.frame_index)
         if review.status is ReviewStatus.ACCEPTED:
             accepted += 1
         elif review.status is ReviewStatus.CORRECTED:
@@ -116,7 +119,7 @@ def review_progress(
             skipped += 1
     return ReviewProgress(
         video_id=video_id,
-        total=len(frames),
+        total=len(sample_frames),
         accepted=accepted,
         corrected=corrected,
         skipped=skipped,
@@ -128,7 +131,7 @@ def review_progress(
 
 def save_review(
     data_dir: str | Path,
-    prelabel: PrelabelFrame,
+    sample: SampledFrame | PrelabelFrame,
     *,
     objects: Sequence[AnnotationObject],
     reviewer: str,
@@ -137,9 +140,10 @@ def save_review(
 ) -> ReviewedFrame:
     """Persist a reviewed frame without ever touching the raw pre-label file.
 
-    ``accepted`` requires identical boxes to the pre-label (within rounding);
-    ``skipped`` stores an empty object list; ``corrected`` stores the edited boxes,
-    including an empty list for a truly empty frame.
+    ``accepted`` requires identical boxes to the reference VLM pre-label when one
+    exists (within rounding); ``skipped`` stores an empty object list; ``corrected``
+    stores the edited boxes, including an empty list for a truly empty frame.
+    Samples without a VLM pre-label (automatic detector only) cannot be "accepted".
     """
     reviewer = reviewer.strip()
     if not reviewer:
@@ -147,17 +151,18 @@ def save_review(
     if review_seconds < 0:
         raise ValueError("review_seconds must be >= 0")
     status_value = ReviewStatus(status)
+    if status_value is ReviewStatus.ACCEPTED and not isinstance(sample, PrelabelFrame):
+        raise ValueError("status 'accepted' requires a VLM pre-label to compare against")
     normalized_objects = list(objects)
-    if status_value is ReviewStatus.ACCEPTED and not objects_equal(
-        prelabel.objects, normalized_objects
-    ):
+    reference = getattr(sample, "objects", [])
+    if status_value is ReviewStatus.ACCEPTED and not objects_equal(reference, normalized_objects):
         raise ValueError("status 'accepted' requires boxes identical to the pre-label")
     if status_value is ReviewStatus.SKIPPED:
         normalized_objects = []
     frame = ReviewedFrame(
-        sample_id=prelabel.sample_id,
-        video_id=prelabel.video_id,
-        frame_index=prelabel.frame_index,
+        sample_id=sample.sample_id,
+        video_id=sample.video_id,
+        frame_index=sample.frame_index,
         reviewer=reviewer,
         reviewed_at=datetime.now(UTC),
         status=status_value,
@@ -170,7 +175,7 @@ def save_review(
 
 def save_review_decision(
     data_dir: str | Path,
-    prelabel: PrelabelFrame,
+    sample: SampledFrame | PrelabelFrame,
     *,
     objects: Sequence[AnnotationObject],
     reviewer: str,
@@ -178,12 +183,12 @@ def save_review_decision(
     force_corrected: bool = False,
 ) -> ReviewedFrame:
     """Save boxes, inferring accepted vs corrected unless ``force_corrected``."""
-    status = status_for_objects(prelabel.objects, objects)
+    status = status_for_objects(getattr(sample, "objects", []), objects)
     if force_corrected:
         status = ReviewStatus.CORRECTED
     return save_review(
         data_dir,
-        prelabel,
+        sample,
         objects=objects,
         reviewer=reviewer,
         status=status,
@@ -193,14 +198,14 @@ def save_review_decision(
 
 def save_skip(
     data_dir: str | Path,
-    prelabel: PrelabelFrame,
+    sample: SampledFrame | PrelabelFrame,
     *,
     reviewer: str,
     review_seconds: float,
 ) -> ReviewedFrame:
     return save_review(
         data_dir,
-        prelabel,
+        sample,
         objects=[],
         reviewer=reviewer,
         status=ReviewStatus.SKIPPED,

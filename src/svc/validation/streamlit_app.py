@@ -1,12 +1,15 @@
-"""Streamlit validation app: review VLM pre-labels and confirm count ground truth.
+"""Streamlit validation app: automatic detection preview and ground-truth review.
 
 Run from the repository root::
 
     .venv\\Scripts\\python.exe -m streamlit run apps/streamlit_app.py
 
-The UI only reads/writes JSON artifacts. It never runs a model: counting overlays
-and the prediction-free ``gt_preview`` video are produced by CLI commands
-(``svc count``, ``svc preview``) or rendered on demand from cached artifacts.
+On every sampled frame the UI automatically runs the configured YOLO detector to
+propose ``person``/``car`` boxes (cached per frame), so no manual box drawing is
+needed to preview detections. Raw immutable Qwen-VL pre-labels and saved reviewed
+labels are shown separately; saving GT always requires an explicit decision.
+Counting overlays and the prediction-free ``gt_preview`` video are produced by
+CLI commands (``svc count``, ``svc preview``) or on demand from cached artifacts.
 """
 
 from __future__ import annotations
@@ -15,6 +18,7 @@ import base64
 import json
 import os
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -37,6 +41,7 @@ from svc.schemas import (
     PrelabelFrame,
     ReviewedFrame,
     ReviewStatus,
+    SampledFrame,
     VideoManifestEntry,
 )
 from svc.validation import service, store
@@ -65,15 +70,62 @@ class BoxEditResult:
 
 
 def frame_seed_objects(
-    prelabel: PrelabelFrame,
+    prelabel: PrelabelFrame | None,
     reviewed: ReviewedFrame | None,
     *,
     reset_to_prelabel: bool = False,
 ) -> list[AnnotationObject]:
-    """Boxes shown when a sample is first opened in the editor."""
+    """Reference boxes (VLM pre-label or saved review) before automatic detection."""
+    if prelabel is None:
+        return (
+            []
+            if reviewed is None or reviewed.status is ReviewStatus.SKIPPED
+            else list(reviewed.objects)
+        )
     if reset_to_prelabel or reviewed is None or reviewed.status is ReviewStatus.SKIPPED:
         return list(prelabel.objects)
     return list(reviewed.objects)
+
+
+def sampled_frame_entries(
+    data_dir: Path, video_id: str, prelabels: Sequence[PrelabelFrame]
+) -> list[tuple[SampledFrame, PrelabelFrame | None]]:
+    """Pair every deterministic sample with its optional immutable VLM pre-label."""
+    by_index = {pre.frame_index: pre for pre in prelabels}
+    index = store.load_sample_index(data_dir, video_id)
+    if index is not None and index.frames:
+        return [(sample, by_index.get(sample.frame_index)) for sample in index.frames]
+    return [
+        (
+            SampledFrame(
+                sample_id=pre.sample_id,
+                video_id=pre.video_id,
+                frame_index=pre.frame_index,
+                timestamp_s=pre.timestamp_s,
+                image=pre.image,
+                frame_size=pre.frame_size,
+            ),
+            pre,
+        )
+        for pre in prelabels
+    ]
+
+
+def auto_seed_objects(
+    detected: Sequence[AnnotationObject] | None,
+    reference: Sequence[AnnotationObject],
+    *,
+    use_prelabel: bool = False,
+) -> list[AnnotationObject]:
+    """Automatic detector boxes win unless the reviewer reverted to reference boxes."""
+    if not use_prelabel and detected is not None:
+        return list(detected)
+    return list(reference)
+
+
+def detection_summary(objects: Sequence[AnnotationObject], classes: Sequence[str]) -> str:
+    """One-line per-class count of automatically detected boxes."""
+    return " · ".join(f"{sum(obj.label == label for obj in objects)} {label}" for label in classes)
 
 
 def parse_editor_value(
@@ -191,38 +243,41 @@ def _load_context() -> tuple[AppConfig, Any] | None:
 def _save_and_advance(
     data_dir: Path,
     video_id: str,
-    prelabel: PrelabelFrame,
+    sample: SampledFrame | PrelabelFrame,
     *,
     objects: list[AnnotationObject],
     reviewer: str,
     review_seconds: float,
     status: ReviewStatus,
+    samples: Sequence[SampledFrame] | None = None,
+    force_corrected: bool = False,
 ) -> None:
     """Persist one review decision and jump to the next pending frame."""
     if status is ReviewStatus.SKIPPED:
-        service.save_skip(data_dir, prelabel, reviewer=reviewer, review_seconds=review_seconds)
+        service.save_skip(data_dir, sample, reviewer=reviewer, review_seconds=review_seconds)
         verb = "Skipped"
     else:
         saved = service.save_review_decision(
             data_dir,
-            prelabel,
+            sample,
             objects=objects,
             reviewer=reviewer,
             review_seconds=review_seconds,
-            force_corrected=status is ReviewStatus.CORRECTED,
+            force_corrected=status is ReviewStatus.CORRECTED or force_corrected,
         )
         verb = "Accepted" if saved.status is ReviewStatus.ACCEPTED else "Corrected"
-    st.session_state.pop(f"svc_t0::{video_id}::{prelabel.frame_index}", None)
-    st.session_state.pop(f"svc_reset_flag::{prelabel.sample_id}", None)
-    progress = service.review_progress(data_dir, video_id)
-    target = next_pending_frame(prelabel.frame_index, progress.pending_frames)
+    st.session_state.pop(f"svc_t0::{video_id}::{sample.frame_index}", None)
+    st.session_state.pop(f"svc_reset_flag::{sample.sample_id}", None)
+    st.session_state.pop(f"svc_use_prelabel::{sample.sample_id}", None)
+    progress = service.review_progress(data_dir, video_id, frames=samples)
+    target = next_pending_frame(sample.frame_index, progress.pending_frames)
     if target is None:
         st.session_state["svc_flash"] = (
-            f"{verb} frame {prelabel.frame_index}. All sampled frames for `{video_id}` are reviewed."
+            f"{verb} frame {sample.frame_index}. All sampled frames for `{video_id}` are reviewed."
         )
     else:
         st.session_state["svc_flash"] = (
-            f"{verb} frame {prelabel.frame_index} ({review_seconds:.1f}s). "
+            f"{verb} frame {sample.frame_index} ({review_seconds:.1f}s). "
             f"Next unreviewed: frame {target}."
         )
         st.session_state[f"svc_current::{video_id}"] = target
@@ -232,20 +287,22 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
     data_dir = Path(config.project.data_dir)
     reviewer = st.session_state.get("svc_reviewer", "")
 
-    prelabel_ids = store.discovered_prelabel_video_ids(data_dir)
-    if not prelabel_ids:
+    sample_ids = sorted(
+        set(store.discovered_sample_video_ids(data_dir))
+        | set(store.discovered_prelabel_video_ids(data_dir))
+    )
+    if not sample_ids:
         st.info(
-            "No pre-labels found yet. Run these commands from the repository root:\n\n"
-            "```\nsvc sample\nsvc prelabel --device cpu\n```\n\n"
-            "Then reload this page."
+            "No sampled frames found yet. Run `svc sample` from the repository root, "
+            "then reload this page."
         )
         return
 
     entries = {entry.id: entry for entry in manifest.videos}
-    clip_options = [video_id for video_id in entries if video_id in prelabel_ids]
-    clip_options += [video_id for video_id in prelabel_ids if video_id not in entries]
+    clip_options = [video_id for video_id in entries if video_id in sample_ids]
+    clip_options += [video_id for video_id in sample_ids if video_id not in entries]
     if not clip_options:
-        st.info("Pre-labels exist, but none match the manifest clips.")
+        st.info("Sampled frames exist, but none match the manifest clips.")
         return
 
     flash = st.session_state.pop("svc_flash", None)
@@ -260,15 +317,23 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
         st.error(f"Clip `{video_id}` is not in the manifest; cannot determine labels.")
         return
 
-    prelabels = store.list_prelabels(data_dir, video_id)
-    if not prelabels:
-        st.info(
-            f"No pre-label JSON files for `{video_id}` yet. Run `svc prelabel --video {video_id}`."
-        )
+    st.info(
+        f"**Automatic analysis (no manual box selection):** opening any sampled frame runs "
+        f"`{config.detector.model}` (imgsz {config.detector.imgsz}, conf {config.detector.conf}) "
+        f"on the image and pre-fills the editor with every detected "
+        f"`{'`, `'.join(entry.classes)}` box; results are cached per frame and can be re-run "
+        "with **Reload**. Raw Qwen-VL pre-labels (when present) are immutable and shown "
+        "separately. Saving reviewed ground truth still requires clicking Accept / Save / Skip."
+    )
+
+    pairs = sampled_frame_entries(data_dir, video_id, store.list_prelabels(data_dir, video_id))
+    if not pairs:
+        st.info(f"No sampled frames for `{video_id}`. Run `svc sample --video {video_id}`.")
         return
-    by_frame = {frame.frame_index: frame for frame in prelabels}
+    by_frame = {sample.frame_index: (sample, prelabel) for sample, prelabel in pairs}
+    all_frames = [sample.frame_index for sample, _ in pairs]
     reviewed = {frame.frame_index: frame for frame in store.list_reviewed(data_dir, video_id)}
-    progress = service.review_progress(data_dir, video_id, prelabels)
+    progress = service.review_progress(data_dir, video_id, frames=[sample for sample, _ in pairs])
     fps = float(entry.fps or 30.0)
 
     cols = st.columns(5)
@@ -279,7 +344,6 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
     cols[4].metric("Skipped", progress.skipped)
     st.progress(min(1.0, max(0.0, progress.completion_rate)))
 
-    all_frames = [frame.frame_index for frame in prelabels]
     current_key = f"svc_current::{video_id}"
     current = st.session_state.get(current_key)
     if not isinstance(current, int) or current not in by_frame:
@@ -315,54 +379,65 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
         if next_unreviewed is not None:
             _go_to(current_key, next_unreviewed)
         st.rerun()
+    sample, prelabel = by_frame[current]
     if nav[4].button(
-        "Reload", use_container_width=True, help="Detect all people and cars again on this frame."
+        "Reload", use_container_width=True, help="Re-run automatic detection on this frame."
     ):
-        st.session_state["svc_detect"] = by_frame[current].sample_id
+        st.session_state["svc_detect"] = sample.sample_id
+        st.session_state.pop(f"svc_use_prelabel::{sample.sample_id}", None)
 
-    prelabel = by_frame[current]
     review = reviewed.get(current)
     image_paths = _image_paths(data_dir, video_id)
     image_path = image_paths.get(current)
     if image_path is None:
-        candidate = Path(prelabel.image)
+        candidate = Path(sample.image)
         image_path = candidate if candidate.is_file() else None
     data_uri = image_data_uri(image_path) if image_path is not None else None
 
-    detected_key = f"svc_detected::{prelabel.sample_id}"
-    if st.session_state.pop("svc_detect", None) == prelabel.sample_id and image_path is not None:
+    detected_key = f"svc_detected::{sample.sample_id}"
+    force_detect = st.session_state.pop("svc_detect", None) == sample.sample_id
+    if (force_detect or detected_key not in st.session_state) and image_path is not None:
         try:
-            with st.spinner("Detecting people and cars..."):
+            with st.spinner(
+                f"Automatically detecting {', '.join(entry.classes)} on frame {current}..."
+            ):
                 st.session_state[detected_key] = detect_frame(image_path, entry.classes, config)
         except (ImportError, OSError, RuntimeError, ValueError) as exc:
-            st.error(f"Detection failed: {exc}")
+            st.error(f"Automatic detection failed: {exc}")
         else:
-            counter_key = f"svc_reset_counter::{prelabel.sample_id}"
+            counter_key = f"svc_reset_counter::{sample.sample_id}"
             st.session_state[counter_key] = int(st.session_state.get(counter_key, 0)) + 1
 
+    detected = st.session_state.get(detected_key)
     left, right = st.columns([3, 1.15], gap="large")
     with right:
         st.subheader("Provenance")
-        source = prelabel.source
-        latency_label = f"{source.latency_s:.2f}s" if source.latency_s is not None else "n/a"
         st.markdown(
-            f"- **Sample:** `{prelabel.sample_id}` · frame {prelabel.frame_index} · "
-            f"{prelabel.timestamp_s:.2f}s\n"
-            f"- **Model:** `{source.model}`\n"
-            f"- **Revision:** `{source.revision or 'n/a'}`\n"
-            f"- **Prompt:** `{source.prompt_version}` · seed `{source.seed}`\n"
-            f"- **Quantization / device:** `{source.quantization or 'n/a'}` / `{source.device or 'n/a'}`\n"
-            f"- **Coordinate mode:** `{source.coordinate_mode or 'n/a'}` · "
-            f"retries `{source.retries}`\n"
-            f"- **VLM latency:** {latency_label}"
+            f"- **Sample:** `{sample.sample_id}` · frame {sample.frame_index} · "
+            f"{sample.timestamp_s:.2f}s\n"
+            f"- **Automatic detector:** `{config.detector.model}` · imgsz "
+            f"{config.detector.imgsz} · conf {config.detector.conf} · iou {config.detector.iou}\n"
+            f"- **Selected classes:** `{', '.join(entry.classes)}`"
         )
-        if not prelabel.parse_ok:
-            st.warning(
-                "The VLM response had parse problems (invalid or dropped boxes). "
-                "Verify this frame carefully and add any missing boxes."
+        if detected is not None:
+            st.markdown("- **Detected boxes:** " + detection_summary(detected, entry.classes))
+        if prelabel is not None:
+            source = prelabel.source
+            latency_label = f"{source.latency_s:.2f}s" if source.latency_s is not None else "n/a"
+            st.markdown(
+                f"- **Immutable VLM pre-label:** `{source.model}` "
+                f"({source.revision or 'n/a'}) · prompt `{source.prompt_version}` · "
+                f"device `{source.device or 'n/a'}` · latency {latency_label}"
             )
-        with st.expander("Raw VLM response"):
-            st.code(prelabel.raw_response or "(empty)", language="json")
+            if not prelabel.parse_ok:
+                st.warning(
+                    "The VLM response had parse problems (invalid or dropped boxes). "
+                    "Automatic detector boxes are used as the starting point."
+                )
+            with st.expander("Raw VLM response"):
+                st.code(prelabel.raw_response or "(empty)", language="json")
+        else:
+            st.caption("No VLM pre-label was generated for this sample (detector only).")
 
         st.subheader("Rules")
         st.caption(
@@ -385,21 +460,22 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
             )
 
     with left:
-        box_for_seed = frame_seed_objects(
+        reference = frame_seed_objects(
             prelabel,
             review,
-            reset_to_prelabel=bool(st.session_state.get(f"svc_reset_flag::{prelabel.sample_id}")),
+            reset_to_prelabel=bool(st.session_state.get(f"svc_reset_flag::{sample.sample_id}")),
         )
-        detected = st.session_state.get(detected_key)
+        use_prelabel = bool(st.session_state.get(f"svc_use_prelabel::{sample.sample_id}"))
+        box_for_seed = auto_seed_objects(detected, reference, use_prelabel=use_prelabel)
         if detected is not None:
-            box_for_seed = detected
-            summary = " · ".join(
-                f"{sum(obj.label == label for obj in detected)} {label}" for label in entry.classes
+            st.success(
+                "Automatically detected on this frame: "
+                + detection_summary(detected, entry.classes)
+                + (" (showing reference boxes instead)" if use_prelabel else " (editor pre-filled)")
             )
-            st.success(f"Predicted on this frame: {summary}")
-        reset_counter_key = f"svc_reset_counter::{prelabel.sample_id}"
+        reset_counter_key = f"svc_reset_counter::{sample.sample_id}"
         reset_counter = int(st.session_state.get(reset_counter_key, 0))
-        sample_key = f"{prelabel.sample_id}::{reset_counter}"
+        sample_key = f"{sample.sample_id}::{reset_counter}"
         editor_key = f"svc_editor::{sample_key}"
         seed_payload = [
             {"label": obj.label, "bbox": [round(value, 6) for value in obj.bbox]}
@@ -407,8 +483,8 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
         ]
         state = _box_editor(
             image=data_uri,
-            image_width=int(prelabel.frame_size[0]),
-            image_height=int(prelabel.frame_size[1]),
+            image_width=int(sample.frame_size[0]),
+            image_height=int(sample.frame_size[1]),
             labels=list(entry.classes),
             boxes=seed_payload,
             nonce=sample_key,
@@ -418,17 +494,21 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
         result = parse_editor_value(state, nonce=sample_key, fallback=box_for_seed)
         if result.error:
             st.error(
-                f"Editor payload rejected ({result.error}); showing the saved/pre-label boxes."
+                f"Editor payload rejected ({result.error}); showing automatic/reference boxes."
             )
         objects = result.objects
-        modified = not service.objects_equal(prelabel.objects, objects)
-        st.caption(
-            f"Editor: **{len(objects)} boxes** · "
-            + (
+        has_prelabel = prelabel is not None
+        modified = has_prelabel and not service.objects_equal(prelabel.objects, objects)
+        if has_prelabel:
+            status_hint = (
                 "differs from the pre-label → **Save corrections**"
                 if modified
                 else "identical to the pre-label → **Accept unchanged**"
             )
+        else:
+            status_hint = "no VLM pre-label → **Save corrections** to record these boxes"
+        st.caption(
+            f"Editor: **{len(objects)} boxes** · {status_hint}"
             + (
                 " (waiting for editor sync…)"
                 if data_uri is not None and not result.from_editor and state is not None
@@ -436,7 +516,7 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
             )
         )
 
-        timer_key = f"svc_t0::{video_id}::{prelabel.frame_index}"
+        timer_key = f"svc_t0::{video_id}::{sample.frame_index}"
         if timer_key not in st.session_state:
             st.session_state[timer_key] = time.time()
 
@@ -444,37 +524,42 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
         can_write = bool(reviewer) and data_uri is not None
         if actions[0].button(
             "✓ Accept unchanged (A)",
-            type="primary" if not modified else "secondary",
+            type="primary" if has_prelabel and not modified else "secondary",
             use_container_width=True,
-            disabled=not can_write or modified,
-            help="Save status=accepted (boxes must be identical to the pre-label).",
+            disabled=not can_write or not has_prelabel or modified,
+            help="Save status=accepted (only when a VLM pre-label exists and boxes are identical).",
         ):
+            assert prelabel is not None
             elapsed = max(0.0, time.time() - float(st.session_state.pop(timer_key, time.time())))
             _save_and_advance(
                 data_dir,
                 video_id,
-                prelabel,
-                objects=list(prelabel.objects),
+                sample,
+                objects=objects,
                 reviewer=reviewer,
                 review_seconds=elapsed,
                 status=ReviewStatus.ACCEPTED,
+                samples=[item for item, _ in pairs],
             )
             st.rerun()
         if actions[1].button(
             "💾 Save corrections (S)",
+            type="primary" if not has_prelabel or modified else "secondary",
             use_container_width=True,
-            disabled=not can_write or not modified,
-            help="Save status=corrected with the edited boxes (empty list allowed).",
+            disabled=not can_write or (has_prelabel and not modified),
+            help="Save status=corrected with the automatic/edited boxes (empty list allowed).",
         ):
             elapsed = max(0.0, time.time() - float(st.session_state.pop(timer_key, time.time())))
             _save_and_advance(
                 data_dir,
                 video_id,
-                prelabel,
+                sample,
                 objects=objects,
                 reviewer=reviewer,
                 review_seconds=elapsed,
                 status=ReviewStatus.CORRECTED,
+                samples=[item for item, _ in pairs],
+                force_corrected=not has_prelabel,
             )
             st.rerun()
         if actions[2].button(
@@ -487,23 +572,25 @@ def _render_frame_tab(config: AppConfig, manifest: Any) -> None:
             _save_and_advance(
                 data_dir,
                 video_id,
-                prelabel,
+                sample,
                 objects=[],
                 reviewer=reviewer,
                 review_seconds=elapsed,
                 status=ReviewStatus.SKIPPED,
+                samples=[item for item, _ in pairs],
             )
             st.rerun()
 
         def _reset_editor() -> None:
             st.session_state[reset_counter_key] = reset_counter + 1
-            st.session_state.pop(detected_key, None)
-            st.session_state[f"svc_reset_flag::{prelabel.sample_id}"] = True
+            st.session_state[f"svc_use_prelabel::{sample.sample_id}"] = True
+            st.session_state.pop(f"svc_reset_flag::{sample.sample_id}", None)
 
         st.button(
-            "↺ Reset boxes to the pre-label",
+            "↺ Show reference boxes (VLM / saved)",
             on_click=_reset_editor,
-            help="Discard unsaved edits and reload this sample's pre-label boxes.",
+            help="Discard unsaved edits and show the immutable pre-label or saved review boxes.",
+            disabled=not has_prelabel and review is None,
         )
 
 
@@ -737,8 +824,9 @@ def main() -> None:
     )
     st.title("Smart Video Counter — Validation")
     st.caption(
-        "Count · Annotate · Validate · Measure — human review of VLM pre-labels and "
-        "count ground truth. Files are saved atomically; raw pre-labels are never modified."
+        "Count · Annotate · Validate · Measure — automatic YOLO detection of people and cars on "
+        "every sampled frame, immutable VLM pre-label provenance, and review of count ground "
+        "truth. Files are saved atomically; raw pre-labels are never modified."
     )
     context = _load_context()
     if context is None:
