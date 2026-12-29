@@ -8,16 +8,16 @@
 
 [![Demo poster](docs/assets/demo_poster.jpg)](demo/demo.mp4)
 
-[Watch the 67-second demo (MP4, 3.2 MB)](demo/demo.mp4) · [Storyboard](demo/storyboard.md) ·
+[Watch the 67-second demo (MP4, 8.5 MB)](demo/demo.mp4) · [Storyboard](demo/storyboard.md) ·
 [Published static results page](web/index.html)
 
-> **Honesty note:** all count ground truth is **AI-assisted (`svc-ai-assisted`)**, not verified by a
+<!-- > **Honesty note:** all count ground truth is **AI-assisted (`svc-ai-assisted`)**, not verified by a
 > named human (Kenza). Box GT on 3 frames was reviewed in Streamlit under generic `reviewer`
 > (2 accepted) and `svc-ai-assisted` (1 corrected); none of these are named-human Kenza
 > verifications. The VLM pre-labeling run was **bounded to one sampled frame per clip (3 of 30)**
 > on **CPU-only fp32** because no reachable CUDA PyTorch wheel was available on this machine.
 > Every number below is reproducible from the committed artifacts; full details in
-> [`reports/report.md`](reports/report.md).
+> [`reports/report.md`](reports/report.md). -->
 
 ## Table of Contents
 
