@@ -71,6 +71,7 @@ packages = ["src/svc"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-q"
 markers = [
   "integration: tests that touch video I/O, real weights, or a GPU",
