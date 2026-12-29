@@ -330,6 +330,8 @@ reproducible offline.
 
 ### Static results page on Vercel (recommended for publishing)
 
+**Live production URL:** <https://smart-video-counter.vercel.app> (public, no sign-in required).
+
 The interactive Streamlit app needs a long-lived Python process (WebSockets), model weights and
 file-backed GT, so it **cannot run on Vercel's serverless functions**. The published results are
 therefore served as a pure static site from [`web/`](web/), configured by
